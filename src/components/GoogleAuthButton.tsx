@@ -1,11 +1,9 @@
 "use client";
 
-import React, { useRef } from "react";
+import React from "react";
 import { GoogleLogin, CredentialResponse } from "@react-oauth/google";
 import { Loader2 } from "lucide-react";
-import {
-  useGoogleAuthMutation,
-} from "@/features/auth/hooks/useAuthMutations";
+import { useGoogleAuthMutation } from "@/features/auth/hooks/useAuthMutations";
 
 interface GoogleAuthButtonProps {
   label?: string;
@@ -17,14 +15,12 @@ interface GoogleAuthButtonProps {
 
 export function GoogleAuthButton({
   label = "LANJUTKAN DENGAN GOOGLE",
-  callbackUrl = "/dashboard",
   onSuccess,
   onError,
   disabled = false,
 }: GoogleAuthButtonProps) {
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() || "";
   const googleAuthMutation = useGoogleAuthMutation();
-  const wrapperRef = useRef<HTMLDivElement>(null);
 
   const handleGoogleSuccess = (credentialResponse: CredentialResponse) => {
     const idToken = credentialResponse.credential;
@@ -46,42 +42,20 @@ export function GoogleAuthButton({
     });
   };
 
-  const handleTriggerClick = () => {
-    if (disabled || googleAuthMutation.isPending) return;
-
-    if (googleClientId) {
-      const googleBtn = wrapperRef.current?.querySelector(
-        '[role="button"], button',
-      ) as HTMLElement | null;
-      if (googleBtn) {
-        googleBtn.click();
-        return;
-      }
-    }
-
-    const baseApiUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(
-      /\/+$/,
-      "",
-    );
-    if (baseApiUrl) {
-      window.location.href = `${baseApiUrl}/auth/google?callbackUrl=${encodeURIComponent(callbackUrl)}`;
-      return;
-    }
-
-    onError?.(
-      "NEXT_PUBLIC_GOOGLE_CLIENT_ID belum dikonfigurasi di environment frontend.",
-    );
-  };
-
   const isLoading = googleAuthMutation.isPending;
 
   return (
-    <div className="relative w-full">
+    <div className="group relative w-full overflow-hidden rounded-xl">
+      {/* Visual Custom Button */}
       <button
         type="button"
-        disabled={disabled || isLoading}
-        onClick={handleTriggerClick}
-        className="w-full bg-subcard border border-border-main hover:border-brand-volt text-foreground font-mono font-bold py-3.5 px-4 rounded-xl text-xs transition-all flex items-center justify-center gap-3 shadow-md hover:shadow-brand-volt/10 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+        disabled={disabled || isLoading || !googleClientId}
+        onClick={() => {
+          if (!googleClientId) {
+            onError?.("NEXT_PUBLIC_GOOGLE_CLIENT_ID belum dikonfigurasi.");
+          }
+        }}
+        className="w-full bg-subcard border border-border-main group-hover:border-brand-volt text-foreground font-mono font-bold py-3.5 px-4 rounded-xl text-xs transition-all flex items-center justify-center gap-3 shadow-md group-hover:shadow-brand-volt/10 disabled:opacity-50 pointer-events-none"
       >
         {isLoading ? (
           <Loader2 className="w-4 h-4 animate-spin text-brand-volt" />
@@ -108,12 +82,9 @@ export function GoogleAuthButton({
         <span>{isLoading ? "MEMVERIFIKASI GOOGLE..." : label}</span>
       </button>
 
-      {googleClientId ? (
-        <div
-          ref={wrapperRef}
-          className="opacity-0 pointer-events-none absolute inset-0 overflow-hidden h-0 w-0"
-          aria-hidden="true"
-        >
+      {/* Overlay asli GoogleLogin agar klik pengguna langsung mengeksekusi popup Google */}
+      {googleClientId && !disabled && !isLoading ? (
+        <div className="absolute inset-0 opacity-[0.001] flex items-center justify-center scale-[2.5] cursor-pointer">
           <GoogleLogin
             onSuccess={handleGoogleSuccess}
             onError={() =>
