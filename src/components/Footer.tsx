@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
-import { ArrowUpRight, ExternalLink, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 
 export default function Footer() {
   return (
@@ -27,7 +27,7 @@ export default function Footer() {
 
             <p className="text-xs sm:text-sm font-mono text-brand-muted leading-relaxed max-w-md">
               Platform all-in-one sepak bola amatir: cari jadwal main bareng,
-              turnamen FEO, statistik karier pemain & tim, hingga tools
+              turnamen FEO, statistik karier pemain &amp; tim, hingga tools
               operasional Event Organizer.
             </p>
 
@@ -101,7 +101,7 @@ export default function Footer() {
                   href="/events"
                   className="hover:text-brand-volt transition-colors inline-flex items-center gap-1.5"
                 >
-                  Jadwal Event & Matchday
+                  Jadwal Event &amp; Matchday
                 </Link>
               </li>
               <li>
@@ -117,7 +117,7 @@ export default function Footer() {
                   href="/teams"
                   className="hover:text-brand-volt transition-colors inline-flex items-center gap-1.5"
                 >
-                  Direktori Tim & Sparing
+                  Jadwal Tim &amp; Sparing
                 </Link>
               </li>
               <li>
@@ -125,16 +125,16 @@ export default function Footer() {
                   href="/eo"
                   className="hover:text-brand-volt transition-colors inline-flex items-center gap-1.5"
                 >
-                  Direktori Event Organizer
+                  Jadwal Event Organizer
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* 3. PLATFORM & ORGANIZER (3 COLS) */}
+          {/* 3. PLATFORM, LEGAL & EO HUB (3 COLS) */}
           <div className="md:col-span-3 font-mono space-y-3.5 text-xs sm:text-sm">
             <h4 className="font-sans font-black text-xs tracking-widest text-foreground uppercase">
-              Platform & EO Hub
+              Platform &amp; Legal
             </h4>
             <ul className="space-y-2.5 text-brand-muted">
               <li>
@@ -142,7 +142,7 @@ export default function Footer() {
                   href="/pricing"
                   className="hover:text-brand-volt transition-colors inline-flex items-center gap-1.5"
                 >
-                  Harga & Paket PPE
+                  Harga &amp; Paket PPE
                 </Link>
               </li>
               <li>
@@ -150,52 +150,53 @@ export default function Footer() {
                   href="/dashboard"
                   className="hover:text-brand-volt transition-colors inline-flex items-center gap-1.5"
                 >
-                  Daftarkan Tim Gratis
+                  Daftarkan Tim / EO Hub
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/dashboard"
+                  href="/terms"
                   className="hover:text-brand-volt transition-colors inline-flex items-center gap-1.5"
                 >
-                  Buat Event / EO Hub
+                  Syarat &amp; Ketentuan
                 </Link>
               </li>
-              {/* <li className="pt-0.5">
+              <li>
                 <Link
-                  href="/dashboard/organizers"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-brand-volt hover:underline"
+                  href="/privacy"
+                  className="hover:text-brand-volt transition-colors inline-flex items-center gap-1.5"
                 >
-                  <span>Klaim Free Trial 24 Jam</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
+                  Kebijakan Privasi
                 </Link>
-              </li> */}
+              </li>
             </ul>
           </div>
         </div>
       </div>
 
-      {/* COPYRIGHT & ECOSYSTEM BAR */}
+      {/* COPYRIGHT & LEGAL BAR */}
       <div className="bg-card/50 border-t border-border-main/80 py-4 font-mono text-xs">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-center gap-2.5 text-brand-muted text-center sm:text-left">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-brand-muted text-center sm:text-left">
           <div>
             © 2026{" "}
             <span className="font-bold text-foreground">Kastabola.id</span>. All
             Rights Reserved.
           </div>
-          {/* <div className="flex items-center gap-1.5 text-[11px]">
-            <span>Part of</span>
+          <div className="flex items-center gap-4 text-[11px]">
             <Link
-              href="https://julucoffee.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-foreground hover:text-brand-volt font-bold transition-colors inline-flex items-center gap-1"
+              href="/terms"
+              className="hover:text-brand-volt transition-colors"
             >
-              Julu Coffee & Snacks{" "}
-              <ExternalLink className="w-3 h-3 text-brand-volt" />
+              Syarat &amp; Ketentuan
             </Link>
-            <span>Ecosystem</span>
-          </div> */}
+            <span className="text-border-main">•</span>
+            <Link
+              href="/privacy"
+              className="hover:text-brand-volt transition-colors"
+            >
+              Kebijakan Privasi
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
