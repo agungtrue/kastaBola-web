@@ -1,27 +1,308 @@
+'use client';
+
+import React, { useState } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import Logo from '@/components/Logo';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { MusicToggle } from '@/components/MusicToggle';
+import { AuthGate } from '@/components/AuthGate';
+import { useShallow } from 'zustand/react/shallow';
+import {
+  selectAuthCapabilities,
+  useAuthStore,
+} from '@/features/auth/stores/useAuthStore';
+import { useActionGuard } from '@/hooks/useActionGuard';
+import {
+  PlusCircle,
+  Menu,
+  X,
+  User,
+  LogOut,
+  LayoutDashboard,
+  Shield,
+  Sparkles,
+  User2,
+} from 'lucide-react';
 
 export default function Header() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const caps = useAuthStore(useShallow(selectAuthCapabilities));
+  const clearAuth = useAuthStore((s) => s.clearAuth);
+  const { runGuardedAction } = useActionGuard();
+
+  const isActive = (path: string) =>
+    pathname === path || pathname.startsWith(`${path}/`);
+
+  const handleLogout = () => {
+    clearAuth();
+    setIsMobileMenuOpen(false);
+    router.push('/');
+  };
+
+  const handleQuickCreateEvent = () => {
+    setIsMobileMenuOpen(false);
+    // runGuardedAction({
+    //   actionType: 'CREATE_EO_EVENT',
+    //   targetUrl: '/dashboard/organizers',
+    //   requireActivePlanOrQuota: true,
+    // });
+  };
+
   return (
-    <header className="sticky top-0 z-50 bg-brand-dark/90 backdrop-blur-sm border-b border-brand-card">
-      <nav className="container mx-auto px-6 py-4 flex gap-8 items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
-        {/* MONOGRAM LOGO KASTABOLA */}
-        {/* <div className="w-9 h-9 bg-brand-card rounded-lg flex items-center justify-center border-2 border-brand-volt">
-            <span className="font-sport font-black text-2xl text-brand-volt">K</span>
-        </div> */}
-        <Logo size={44} />
-        <span className="font-sport font-bold text-xl tracking-wider text-brand-gold">KASTA<span className="text-brand-volt">BOLA</span><span className="text-white">.ID</span> </span>
-        </Link>
-        <div className="flex justify-between gap-1 md:gap-5">
-        <Link href="/pricing" className="text-sm font-semibold text-white/90 hover:text-brand-volt transition-colors">
-            Pricing
-        </Link>
-        <Link href="#" className="text-sm font-semibold text-white/90 hover:text-brand-volt transition-colors">
-            Login
-        </Link>
+    <header className="sticky top-0 z-50 bg-background/90 backdrop-blur-md border-b border-border-main/80 font-mono select-none transition-colors">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 sm:h-20">
+          {/* 1. BRAND LOGO */}
+          <Link href="/" className="flex items-center gap-2.5 group">
+            <Logo size={36} />
+            <div className="flex flex-col">
+              <span className="font-sans font-black text-lg sm:text-xl tracking-tight text-foreground group-hover:text-brand-gold transition-colors leading-none">
+                KASTA<span className="text-brand-volt">BOLA</span>
+                <span className="text-brand-muted font-normal text-xs">.ID</span>
+              </span>
+              <span className="text-[7px] sm:text-[8px] md:text-[9px] text-brand-muted tracking-widest font-bold uppercase">
+                AUTHENTIC FOOTBALL ECOSYSTEM
+              </span>
+            </div>
+          </Link>
+
+          {/* 2. DESKTOP NAVIGATION */}
+          <nav className="hidden md:flex items-center gap-1 lg:gap-2 text-xs font-bold">
+            <Link
+              href="/eo"
+              className={`px-3 py-2 rounded-xl transition-colors ${
+                isActive('/eo')
+                  ? 'text-brand-volt bg-brand-volt/10'
+                  : 'text-brand-muted hover:text-foreground hover:bg-subcard'
+              }`}
+            >
+              EO
+            </Link>
+
+            <Link
+              href="/events"
+              className={`px-3 py-2 rounded-xl transition-colors ${
+                isActive('/events')
+                  ? 'text-brand-volt bg-brand-volt/10'
+                  : 'text-brand-muted hover:text-foreground hover:bg-subcard'
+              }`}
+            >
+              EVENTS
+            </Link>
+
+            <Link
+              href="/teams"
+              className={`px-3 py-2 rounded-xl transition-colors ${
+                isActive('/teams')
+                  ? 'text-brand-volt bg-brand-volt/10'
+                  : 'text-brand-muted hover:text-foreground hover:bg-subcard'
+              }`}
+            >
+              TIM
+            </Link>
+
+            <Link
+              href="/pricing"
+              className={`px-3 py-2 rounded-xl transition-colors ${
+                isActive('/pricing')
+                  ? 'text-brand-volt bg-brand-volt/10'
+                  : 'text-brand-muted hover:text-brand-volt hover:bg-subcard'
+              }`}
+            >
+              HARGA
+            </Link>
+
+            {/* Menu khusus user terautentikasi */}
+            <AuthGate>
+              <Link
+                href="/dashboard"
+                className={`px-3 py-2 rounded-xl transition-colors flex items-center gap-1.5 ${
+                  isActive('/dashboard')
+                    ? 'text-brand-volt bg-brand-volt/10'
+                    : 'text-brand-muted hover:text-foreground hover:bg-subcard'
+                }`}
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                <span>DASHBOARD</span>
+              </Link>
+            </AuthGate>
+          </nav>
+
+          {/* 3. DESKTOP ACTION BUTTONS */}
+          <div className="hidden md:flex items-center gap-2.5">
+            <MusicToggle src="/audio/The_Final_Tunnel_Walk.mp3" />
+            <ThemeToggle />
+
+            {/* GUEST: Tombol Masuk / Daftar */}
+            <AuthGate requireAuth={false}>
+              <Link
+                href="/auth/login"
+                className="bg-btn-volt-bg text-btn-volt-text text-xs font-black px-5 py-2.5 rounded-xl uppercase tracking-wider hover:opacity-90 transition-all duration-300 shadow-md shadow-brand-volt/10 flex items-center gap-1.5"
+              >
+                <User className="w-3.5 h-3.5 stroke-[3]" />
+                <span>MASUK / DAFTAR</span>
+              </Link>
+            </AuthGate>
+
+            {/* AUTHENTICATED: Kuota Badge + Quick Action + Profil + Logout */}
+            <AuthGate>
+              {caps.canCreatePremiumEvent && (
+                <button
+                  type="button"
+                  onClick={handleQuickCreateEvent}
+                  className="bg-brand-volt/10 border border-brand-volt/30 text-brand-volt hover:bg-brand-volt/20 text-[11px] font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+                  title="Sisa Kuota Event Aktif"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{caps.remainingPremiumQuota} KUOTA</span>
+                </button>
+              )}
+
+              <Link
+                href={`/p/${caps.user?.nickname}`}
+                className="bg-subcard border border-border-main hover:border-brand-volt text-foreground text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-2 transition-colors"
+              >
+                <User2 className="w-3.5 h-3.5 text-brand-volt" />
+                <span className="max-w-[110px] truncate">
+                  {caps.user?.player?.nickname || caps.user?.nickname || 'AKUN SAYA'}
+                </span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Keluar Akun"
+                className="p-2.5 rounded-xl border border-border-main bg-card text-brand-muted hover:text-red-500 hover:border-red-500/40 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </AuthGate>
+
+          </div>
+
+          {/* 4. MOBILE VIEW & HAMBURGER TOGGLE */}
+          <div className="flex md:hidden items-center gap-2">
+            <MusicToggle src="/audio/The_Final_Tunnel_Walk.mp3" />
+            <ThemeToggle />
+
+            <button
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="text-brand-muted hover:text-foreground p-2 rounded-xl border border-border-main bg-card transition-colors"
+              aria-label="Toggle Navigation Menu"
+            >
+              {isMobileMenuOpen ? (
+                <X className="w-5 h-5" />
+              ) : (
+                <Menu className="w-5 h-5" />
+              )}
+            </button>
+          </div>
         </div>
-      </nav>
+      </div>
+
+      {/* 5. MOBILE MENU DRAWER */}
+      {isMobileMenuOpen && (
+        <div className="md:hidden bg-background border-b border-border-main px-4 pt-3 pb-6 space-y-3 animate-fade-in">
+          <nav className="flex flex-col space-y-1 text-xs font-bold">
+            <Link
+              href="/eo"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={`px-3 py-2 rounded-xl transition-colors ${
+                isActive('/eo')
+                  ? 'text-brand-volt bg-brand-volt/10'
+                  : 'text-brand-muted hover:text-foreground hover:bg-subcard'
+              }`}
+            >
+              EO
+            </Link>
+            <Link
+              href="/events"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={`px-3 py-2 rounded-xl transition-colors ${
+                isActive('/events')
+                  ? 'text-brand-volt bg-brand-volt/10'
+                  : 'text-brand-muted hover:text-foreground hover:bg-subcard'
+              }`}
+            >
+              EVENTS
+            </Link>
+            <Link
+              href="/teams"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={`px-3 py-2 rounded-xl transition-colors ${
+                isActive('/teams')
+                  ? 'text-brand-volt bg-brand-volt/10'
+                  : 'text-brand-muted hover:text-foreground hover:bg-subcard'
+              }`}
+            >
+              TIM
+            </Link>
+            <Link
+              href="/pricing"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={`px-3 py-2 rounded-xl transition-colors ${
+                isActive('/pricing')
+                  ? 'text-brand-volt bg-brand-volt/10'
+                  : 'text-brand-muted hover:text-brand-volt hover:bg-subcard'
+              }`}
+            >
+              HARGA
+            </Link>
+
+            <AuthGate>
+              <Link
+                href="/dashboard"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={`px-3 py-2 rounded-xl transition-colors flex items-center gap-2 ${
+                  isActive('/dashboard')
+                    ? 'text-brand-volt bg-brand-volt/10'
+                    : 'text-brand-muted hover:text-foreground hover:bg-subcard'
+                }`}
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                <span>DASHBOARD</span>
+              </Link>
+               <Link
+                href={`/p/${caps.user?.nickname}`}
+                className="bg-subcard border border-border-main hover:border-brand-volt text-foreground text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-2 transition-colors"
+              >
+                <User2 className="w-3.5 h-3.5 text-brand-volt" />
+                <span className="max-w-[110px] truncate">
+                  {caps.user?.player?.nickname || caps.user?.nickname || 'AKUN SAYA'}
+                </span>
+              </Link>
+            </AuthGate>
+          </nav>
+
+          <div className="pt-2 border-t border-border-main/80 space-y-2">
+            <AuthGate requireAuth={false}>
+              <Link
+                href="/auth/login"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="w-full bg-btn-volt-bg text-btn-volt-text text-xs font-black py-3 rounded-xl uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg"
+              >
+                <User className="w-4 h-4 stroke-[3]" />
+                <span>MASUK / DAFTAR AKUN</span>
+              </Link>
+            </AuthGate>
+
+            <AuthGate>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full bg-red-500/10 border border-red-500/30 text-red-500 text-xs font-bold py-2.5 rounded-xl uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>KELUAR ({caps.user?.nickname || caps.user?.email})</span>
+              </button>
+            </AuthGate>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
