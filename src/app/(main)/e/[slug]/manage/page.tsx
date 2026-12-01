@@ -1,0 +1,1613 @@
+"use client";
+
+import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import {
+  ShieldCheck,
+  Check,
+  X,
+  Clock,
+  MapPin,
+  ExternalLink,
+  MessageCircle,
+  Trash2,
+  Plus,
+  PieChart,
+  Search,
+  ShieldAlert,
+  Camera,
+  UserCheck,
+  Swords,
+  Wand2,
+  Shuffle,
+  Eye,
+  LockOpen,
+  RefreshCw,
+  AlertTriangle,
+  CheckCircle2,
+  UserPlus,
+  Loader2,
+  Users,
+  Lock,
+  Edit3,
+} from "lucide-react";
+import { toast } from "sonner";
+import Header from "@/components/Header";
+import { EventRegistrationItem } from "@/features/events/api/manageEventApi";
+import {
+  useManageEventDetail,
+  //   useEventRegistrations,
+  useEventSchedule,
+  useManageEventMutations,
+  useScheduleMutations,
+} from "@/features/events/hooks/useManageEvent";
+import CustomTeamRosterModal from "@/features/events/components/CustomTeamRosterModal";
+import { EoSearchTeamItem } from "@/features/events/api/manageEventApi";
+import { useSearchTeamsForEo } from "@/features/events/hooks/useManageEvent";
+import ScheduleGeneratorModal from "@/features/events/components/ScheduleGeneratorModal";
+import MatchScoreModal, {
+  ManageMatchModalItem,
+} from "@/features/events/components/MatchScoreModal";
+import ManageEventDrawingTab from "@/features/events/components/ManageEventDrawingTab";
+import ManageEventFinancialTab from "@/features/events/components/ManageEventFinancialTab";
+import { useMyActiveSubscription } from "@/features/subscriptions/hooks/useSubscriptions";
+import PublicEventStandingsTab from "@/features/events/components/PublicEventStandingsTab";
+import EOEventInfoSettingsTab from "@/features/events/components/EOEventInfoSettingsTab";
+import ScoreOnlyModal, {
+  BasicScoreMatchItem,
+} from "@/features/sparing/components/ScoreOnlyModal";
+import { useUnlockEventPremiumMutation } from "@/features/sparing/hooks/useSparing";
+import ImageUploader from "@/components/common/ImageUploader";
+import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
+
+interface PendingRegistration {
+  id: string;
+  bookingCode: string;
+  teamName: string;
+  captainName: string;
+  contactPhone: string;
+  registeredAt: string;
+  notes?: string;
+}
+
+interface ConfirmedTeam {
+  id: string;
+  teamId?: string | null;
+  teamName: string;
+  logoUrl?: string;
+  captainName: string;
+  contactPhone: string;
+  confirmedAt: string;
+  paidAmount: number;
+  isCustom: boolean;
+}
+
+export default function EOManageEventPage() {
+  const params = useParams();
+  const slug = params.slug as string;
+
+  const [activeTab, setActiveTab] = useState<
+    | "PENDING"
+    | "CONFIRMED"
+    | "MANUAL_ADD"
+    | "DRAWING"
+    | "STANDINGS"
+    | "FINANCIAL"
+    | "INFO_SETTINGS"
+  >("PENDING");
+
+  // State Modal Pending Approval / Reject
+  const [selectedItem, setSelectedItem] = useState<PendingRegistration | null>(
+    null,
+  );
+  const [modalAction, setModalAction] = useState<"APPROVE" | "REJECT" | null>(
+    null,
+  );
+
+  // State untuk Modal Roster Tim Custom
+  const [rosterModalTeam, setRosterModalTeam] = useState<{
+    teamId: string;
+    teamName: string;
+    isCustom?: boolean;
+  } | null>(null);
+
+  // State Generator & Pre-Confirm Modals (Step 3 & 4)
+  const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
+  const [isPublishConfirmModalOpen, setIsPublishConfirmModalOpen] =
+    useState(false);
+  const [isReDrawConfirmModalOpen, setIsReDrawConfirmModalOpen] =
+    useState(false);
+
+  // State Manual Form
+  const [isCustomMode, setIsCustomMode] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  //   const [selectedTeam, setSelectedTeam] = useState<RegisteredTeamSearch | null>(
+  //     null,
+  //   );
+  const [selectedTeam, setSelectedTeam] = useState<EoSearchTeamItem | null>(
+    null,
+  );
+  const [customTeamName, setCustomTeamName] = useState("");
+  const [captainName, setCaptainName] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+
+  // State modal konfirmasi hapus tim
+  const [teamToRemove, setTeamToRemove] = useState<{
+    id: string;
+    teamName: string;
+    isCustom?: boolean;
+  } | null>(null);
+
+  // Eksekusi hapus setelah dikonfirmasi di modal
+  const handleConfirmRemoveTeam = () => {
+    if (!teamToRemove) return;
+
+    removeConfirmedMutation.mutate(teamToRemove.id, {
+      onSuccess: () => {
+        setTeamToRemove(null);
+      },
+    });
+  };
+
+  // Debounce pencarian tim di tab MANUAL_ADD
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Queries & Mutations
+  const { data: remoteEvent, isLoading: isEventLoading } =
+    useManageEventDetail(slug);
+  //   const { data: remoteSchedule } = useEventSchedule(remoteEvent?.event?.id);
+  // console.log({ remoteEvent });
+
+  const {
+    approveMutation,
+    rejectMutation,
+    manualAddMutation,
+    removeConfirmedMutation,
+    toggleLockMutation,
+    saveDraftMutation,
+  } = useManageEventMutations(slug, remoteEvent?.event?.id);
+
+  const { data: scheduleData, isLoading: isScheduleLoading } = useEventSchedule(
+    remoteEvent?.event?.id,
+  );
+
+  const scheduleMatches = scheduleData?.matches ?? [];
+  const scheduleTimeSummary = scheduleData?.timeSummary ?? null;
+
+  const { generateScheduleMutation, publishScheduleMutation } =
+    useScheduleMutations(slug, remoteEvent?.event?.id);
+
+  // Di dalam komponen ManagePage:
+  const [selectedMatchForScore, setSelectedMatchForScore] =
+    useState<ManageMatchModalItem | null>(null);
+
+  // const isScheduleLocked = useMemo(
+  //   () =>
+  //     scheduleMatches.some(
+  //       (m) => m.status === "LIVE" || m.status === "FINISHED",
+  //     ),
+  //   [scheduleMatches],
+  // );
+
+  // Gabungkan Event Remote dengan Default Financial/Ops fields jika belum disediakan BE
+  const event = useMemo(() => {
+    // console.log({ useMemo: remoteEvent });
+    if (!remoteEvent) return {};
+    return {
+      ...remoteEvent.event,
+    };
+  }, [remoteEvent]);
+
+  const { hasActivePass } = useMyActiveSubscription(event.organizerId);
+  // console.log({ event, remoteEvent, hasActivePass });
+
+  const [basicScoreMatch, setBasicScoreMatch] =
+    useState<BasicScoreMatchItem | null>(null);
+  const unlockPremiumMutation = useUnlockEventPremiumMutation(slug);
+  const isSparingEvent = event?.eventType === "SPARING";
+  const primarySparingMatch = isSparingEvent
+    ? (scheduleMatches[0] ?? null)
+    : null;
+
+  const isSparingFinished = event?.status === "COMPLETED";
+
+  // console.log({
+  //   primarySparingMatch,
+  //   scheduleMatches,
+  //   scheduleData,
+  //   isSparingEvent,
+  //   isSparingFinished,
+  // });
+
+  // Mapping daftar Pending & Confirmed dari API
+  const pendingList: PendingRegistration[] = useMemo(() => {
+    // console.log({ pendingList: event })
+    if (!event?.registrations) return [];
+    return event.registrations
+      .filter((r) => r.status === "PENDING")
+      .map((r: EventRegistrationItem) => ({
+        id: r.id,
+        bookingCode: r.bookingCode,
+        teamName: r.team?.name,
+        logoUrl: r.team?.logoUrl ?? undefined,
+        captainName: r.registeredBy?.fullName,
+        contactPhone: r.registeredBy?.phone,
+        registeredAt: r.createdAt,
+        notes: r.notes ?? undefined,
+      }));
+  }, [event]);
+
+  const confirmedList: ConfirmedTeam[] = useMemo(() => {
+    // console.log({ confirmedList: event })
+    if (!event?.registrations) return [];
+    return event.registrations
+      .filter((r) => r.status === "CONFIRMED")
+      .map((r: EventRegistrationItem) => ({
+        id: r.id,
+        teamId: r.teamId,
+        teamName: r.team?.name,
+        logoUrl: r.team?.logoUrl ?? undefined,
+        captainName: r.registeredBy?.fullName,
+        contactPhone: r.registeredBy?.phone,
+        confirmedAt: r.updatedAt,
+        paidAmount: r.paidAmount ?? event.pricePerTeam,
+        isCustom: r.team?.teamType === "CUSTOM_TEMP",
+      }));
+  }, [event]);
+
+  // Handler: Lock / Unlock Registration
+  const handleToggleLockRegistration = () => {
+    const nextState = !event.isRegistrationLocked;
+
+    if (remoteEvent?.event?.id) {
+      toggleLockMutation.mutate(nextState);
+      return;
+    }
+
+    toast.info(
+      nextState
+        ? "Pendaftaran Dikunci (Locked)."
+        : "Pendaftaran Dibuka Kembali.",
+    );
+  };
+
+  // Buka modal generator (jika belum ada draft sama sekali, otomatis generate draft awal ke DB)
+  const handleOpenGeneratorModal = () => {
+    if (confirmedList.length < 2) {
+      toast.error("MINIMAL 2 TIM TERKONFIRMASI!", {
+        description: "Tambahkan tim terlebih dahulu sebelum membuat jadwal.",
+      });
+      return;
+    }
+
+    setIsGenerateModalOpen(true);
+
+    if (scheduleMatches.length === 0 && remoteEvent?.event?.id) {
+      generateScheduleMutation.mutate({
+        format: "ROUND_ROBIN",
+        startTime: "19:00",
+        matchDurationMinutes: 20,
+        breakMinutes: 5,
+        pitchCount: 1,
+        shuffle: true,
+      });
+    }
+  };
+
+  // Handler: Execute Final Publish (Step 4)
+  const handleExecutePublish = () => {
+    if (!remoteEvent?.event?.id) return;
+
+    publishScheduleMutation.mutate(undefined, {
+      onSuccess: () => {
+        setIsPublishConfirmModalOpen(false);
+        setIsGenerateModalOpen(false);
+      },
+    });
+  };
+
+  // Handler: Confirm Re-Draw when already published
+  const handleExecuteReDraw = () => {
+    setIsReDrawConfirmModalOpen(false);
+    setIsGenerateModalOpen(true);
+
+    if (remoteEvent?.event?.id) {
+      generateScheduleMutation.mutate({
+        format: "ROUND_ROBIN",
+        startTime: "19:00",
+        matchDurationMinutes: 20,
+        breakMinutes: 5,
+        pitchCount: 1,
+        shuffle: true,
+      });
+    }
+  };
+
+  const handleSelectRegisteredTeam = (team: EoSearchTeamItem) => {
+    if (team.isAlreadyRegistered) return;
+    setSelectedTeam(team);
+    setSearchQuery(team.name);
+    setCaptainName(team.captainName || "");
+    setContactPhone(team.captainPhone || "");
+  };
+
+  const resetManualForm = () => {
+    setSelectedTeam(null);
+    setSearchQuery("");
+    setCustomTeamName("");
+    setCaptainName("");
+    setContactPhone("");
+    setIsCustomMode(false);
+  };
+
+  const handleManualAddSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (event.filledSlots >= event.maxSlots) {
+      toast.error("KUOTA EVENT FULL!");
+      return;
+    }
+
+    const finalTeamName = isCustomMode
+      ? customTeamName.trim().toUpperCase()
+      : selectedTeam?.name.toUpperCase();
+
+    if (!finalTeamName) {
+      toast.error("NAMA TIM WAJIB DIISI!");
+      return;
+    }
+
+    if (remoteEvent?.event?.id) {
+      manualAddMutation.mutate(
+        {
+          teamId: isCustomMode ? null : selectedTeam?.id || null,
+          customTeamName: isCustomMode ? finalTeamName : undefined,
+          captainName: captainName || "Kapten",
+          contactPhone: contactPhone || "-",
+        },
+        {
+          onSuccess: () => {
+            resetManualForm();
+            setActiveTab("CONFIRMED");
+          },
+        },
+      );
+      return;
+    }
+
+    resetManualForm();
+
+    toast.success("TIM BERHASIL DITAMBAHKAN!");
+    setActiveTab("CONFIRMED");
+  };
+
+  const openActionModal = (
+    item: PendingRegistration,
+    action: "APPROVE" | "REJECT",
+  ) => {
+    // console.log({ item });
+    setSelectedItem(item);
+    setModalAction(action);
+  };
+
+  const closeModal = () => {
+    setSelectedItem(null);
+    setModalAction(null);
+  };
+
+  const executeApprove = () => {
+    if (!selectedItem) return;
+    if (event.filledSlots >= event.maxSlots) {
+      toast.error("KUOTA FULL!");
+      closeModal();
+      return;
+    }
+
+    // console.log({ remoteEvent, selectedItem });
+
+    if (remoteEvent?.event?.id) {
+      approveMutation.mutate(selectedItem.id, {
+        onSuccess: () => closeModal(),
+      });
+      return;
+    }
+
+    toast.success("TIM BERHASIL DI-APPROVE!");
+    closeModal();
+  };
+
+  const executeReject = () => {
+    if (!selectedItem) return;
+
+    if (remoteEvent?.event?.id) {
+      rejectMutation.mutate(selectedItem.id, {
+        onSuccess: () => closeModal(),
+      });
+      return;
+    }
+
+    toast.info("PENDAFTARAN DITOLAK");
+    closeModal();
+  };
+
+  // Query pencarian tim KB + tim custom milik EO
+  const { data: searchedEoTeams = [], isFetching: isSearchingTeams } =
+    useSearchTeamsForEo(
+      debouncedQuery,
+      remoteEvent?.event?.id,
+      !isCustomMode && !selectedTeam && debouncedQuery.trim().length >= 2,
+    );
+
+  const totalGrossRevenue = event.filledSlots * event.pricePerTeam;
+  const totalOpex =
+    event.pitchCost +
+    event.refereeFee +
+    event.photographerFee +
+    event.otherCosts;
+  const netProfit = totalGrossRevenue - totalOpex;
+
+  if (!remoteEvent && isEventLoading) {
+    return (
+      <div className="bg-background min-h-screen text-foreground flex flex-col items-center justify-center space-y-3 font-mono transition-colors">
+        <div className="w-10 h-10 border-4 border-brand-volt border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs font-bold uppercase text-brand-volt">
+          MEMUAT EO CONTROL ROOM...
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <Header />
+      <PageBreadcrumb maxWidthClass="max-w-6xl" fallbackHref="/dashboard" items={[]} />
+      <div className="bg-background min-h-screen text-foreground font-sans select-none pb-20 transition-colors">
+        {/* HEADER BAR */}
+        <div className="bg-card border-b border-border-main overflow-hidden">
+          {event.bannerUrl ? (
+            <div className="relative w-full max-w-6xl mx-auto sm:pt-2 sm:px-2">
+              <div className="relative w-full aspect-[3/1] min-h-[130px] max-h-[300px] sm:rounded-2xl overflow-hidden border-b sm:border border-border-main bg-subcard shadow-lg">
+                <img
+                  src={event.bannerUrl}
+                  alt={event.title}
+                  className="w-full h-full object-cover"
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card/90 via-card/30 to-transparent" />
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-brand-volt via-brand-gold to-brand-volt" />
+              </div>
+            </div>
+          ) : (
+            <div className="h-1 w-full bg-gradient-to-r from-brand-volt via-brand-gold to-brand-volt" />
+          )}
+
+          {/* 2. CONTROL BAR & EVENT TITLE INFO */}
+          <div className="pt-5 pb-6 px-4 sm:px-8">
+            <div className="max-w-5xl mx-auto space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 font-mono">
+                {/* <span className="text-[10px] font-bold uppercase tracking-widest bg-brand-volt/10 text-brand-volt px-3 py-1 rounded-full border border-brand-volt/20 inline-flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5" /> EO CONTROL ROOM
+                </span> */}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleToggleLockRegistration}
+                    disabled={toggleLockMutation.isPending}
+                    className={`text-xs px-3 py-1.5 rounded-xl border font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 ${
+                      event.isRegistrationLocked
+                        ? "bg-red-500/10 text-red-500 dark:text-red-400 border-red-500/20"
+                        : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                    }`}
+                  >
+                    {toggleLockMutation.isPending ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : event.isRegistrationLocked ? (
+                      <>
+                        <Lock className="w-3.5 h-3.5" /> REGISTRASI DIKUNCI
+                      </>
+                    ) : (
+                      <>
+                        <LockOpen className="w-3.5 h-3.5" /> REGISTRASI BUKA
+                      </>
+                    )}
+                  </button>
+
+                  <Link
+                    href={`/e/${event.slug}`}
+                    target="_blank"
+                    className="text-xs text-brand-muted hover:text-brand-volt flex items-center gap-1.5 transition-colors bg-subcard px-3 py-1.5 rounded-xl border border-border-main hover:border-brand-volt/40 font-bold"
+                  >
+                    <span>LIHAT PUBLIK</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
+
+              <div className="space-y-1.5 font-mono">
+                <h1 className="text-xl sm:text-3xl font-black uppercase tracking-tight text-foreground leading-tight">
+                  {event.title}
+                </h1>
+                <p className="text-xs text-brand-muted flex items-center gap-1.5 flex-wrap">
+                  <MapPin className="w-3.5 h-3.5 text-brand-gold shrink-0" />
+                  <span className="text-foreground/90 font-semibold">
+                    {event.venueName}
+                  </span>
+                  {event.pitchName && (
+                    <span className="text-brand-muted">
+                      ({event.pitchName})
+                    </span>
+                  )}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* QUICK STATS */}
+        <div className="max-w-5xl mx-auto px-4 sm:px-8 mt-6">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
+            <div className="bg-card border border-border-main p-4 rounded-2xl space-y-1">
+              <span className="text-[10px] text-brand-muted uppercase font-bold">
+                KUOTA TERISI
+              </span>
+              <div className="text-lg font-black text-foreground">
+                {event.filledSlots} / {event.maxSlots}{" "}
+                <span className="text-xs font-normal text-brand-muted">
+                  Tim
+                </span>
+              </div>
+            </div>
+
+            <div className="bg-card border border-border-main p-4 rounded-2xl space-y-1">
+              <span className="text-[10px] text-brand-muted uppercase font-bold">
+                ANTREAN PENDING
+              </span>
+              <div className="text-lg font-black text-brand-gold">
+                {pendingList.length}{" "}
+                <span className="text-xs font-normal text-brand-muted">
+                  Pendaftar
+                </span>
+              </div>
+            </div>
+
+            <div className="bg-card border border-border-main p-4 rounded-2xl space-y-1">
+              <span className="text-[10px] text-brand-muted uppercase font-bold">
+                STATUS JADWAL
+              </span>
+              <div className="text-xs font-black uppercase mt-1">
+                {event.scheduleStatus === "PUBLISHED" ? (
+                  <span className="text-brand-volt bg-brand-volt/10 border border-brand-volt/30 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                    PUBLISHED
+                  </span>
+                ) : event.scheduleStatus === "DRAFT" ? (
+                  <span className="text-yellow-600 dark:text-yellow-400 bg-yellow-500/10 border border-yellow-500/30 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                    DRAFT
+                  </span>
+                ) : (
+                  <span className="text-brand-muted bg-subcard px-2 py-0.5 rounded-full border border-border-main">
+                    BELUM ADA
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-card border border-border-main p-4 rounded-2xl space-y-1">
+              <span className="text-[10px] text-brand-muted uppercase font-bold">
+                STATUS ACARA
+              </span>
+              <div className="text-xs font-black uppercase mt-1">
+                {event.status === "COMPLETED" ? (
+                  <span className="text-brand-volt bg-brand-volt/10 border border-brand-volt/30 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                    COMPLETED
+                  </span>
+                ) : event.status === "LIVE" ||
+                  event.scheduleStatus === "LIVE" ? (
+                  <span className="text-red-500 dark:text-red-400 bg-red-500/10 border border-red-500/30 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
+                    LIVE
+                  </span>
+                ) : event.status === "PUBLISHED" ? (
+                  <span className="text-yellow-600 dark:text-yellow-400 bg-yellow-500/10 border border-yellow-500/30 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                    PUBLISHED
+                  </span>
+                ) : (
+                  <span className="text-brand-muted bg-subcard px-2.5 py-0.5 rounded-full border border-border-main">
+                    {event.status || "-"}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {isSparingEvent && !isSparingFinished && (
+          <div className="max-w-5xl mx-auto px-4 sm:px-8 mt-6">
+            <div className="bg-card border border-brand-volt/30 rounded-3xl p-5 sm:p-6 shadow-xl font-mono space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-main pb-3">
+                <div>
+                  <h2 className="text-sm sm:text-base font-black uppercase text-foreground mt-0.5">
+                    {primarySparingMatch
+                      ? `${primarySparingMatch.homeTeam} (${primarySparingMatch.homeScore ?? 0}) VS (${primarySparingMatch.awayScore ?? 0}) ${primarySparingMatch.awayTeam}`
+                      : "MENUNGGU LAWAN TERKONFIRMASI"}
+                  </h2>
+                </div>
+
+                <span
+                  className={`text-[10px] font-black px-3 py-1 rounded-full ${
+                    event.isPremiumUnlocked
+                      ? "bg-brand-volt/15 text-brand-volt border border-brand-volt/30"
+                      : "bg-subcard text-brand-muted border border-border-main"
+                  }`}
+                >
+                  {event.isPremiumUnlocked
+                    ? "VERIFIED STATS • PRO"
+                    : "BASIC SCORE • GRATIS"}
+                </span>
+              </div>
+
+              {primarySparingMatch ? (
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBasicScoreMatch({
+                        id: primarySparingMatch.id,
+                        homeTeam: primarySparingMatch.homeTeam,
+                        awayTeam: primarySparingMatch.awayTeam,
+                        homeLogoUrl: primarySparingMatch.homeLogoUrl,
+                        awayLogoUrl: primarySparingMatch.awayLogoUrl,
+                        homeScore: primarySparingMatch.homeScore,
+                        awayScore: primarySparingMatch.awayScore,
+                        status: primarySparingMatch.status,
+                      })
+                    }
+                    className="w-full sm:w-auto bg-btn-volt-bg text-btn-volt-text font-black px-4 py-3 sm:py-2.5 rounded-xl text-xs uppercase flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90"
+                  >
+                    INPUT SKOR (GRATIS)
+                  </button>
+
+                  {event.isPremiumUnlocked ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedMatchForScore({
+                          id: primarySparingMatch.id,
+                          matchNumber: primarySparingMatch.matchNumber,
+                          round: primarySparingMatch.round,
+                          homeTeamId: primarySparingMatch.homeTeamId,
+                          awayTeamId: primarySparingMatch.awayTeamId,
+                          homeTeam: primarySparingMatch.homeTeam,
+                          awayTeam: primarySparingMatch.awayTeam,
+                          homeScore: primarySparingMatch.homeScore,
+                          awayScore: primarySparingMatch.awayScore,
+                          status: primarySparingMatch.status,
+                        })
+                      }
+                      className="w-full sm:w-auto bg-subcard hover:bg-card border border-brand-volt/40 text-brand-volt font-black px-4 py-3 sm:py-2.5 rounded-xl text-xs uppercase flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      BUKA FIELD CONTROLLER (PRO)
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={unlockPremiumMutation.isPending}
+                      onClick={() =>
+                        unlockPremiumMutation.mutate(event.id, {
+                          onError: (err: any) => {
+                            if (err?.response?.data?.statusCode === 403) {
+                              toast.info(
+                                "Kuota premium fitur kosong. Silakan pilih paket di halaman Harga.",
+                              );
+                              window.location.href = "/pricing";
+                            } else {
+                              toast.error(
+                                err?.response?.data?.message ||
+                                  "Gagal mengaktifkan fitur Pro.",
+                              );
+                            }
+                          },
+                        })
+                      }
+                      className="w-full sm:w-auto bg-subcard hover:bg-card border border-brand-gold/40 text-brand-gold font-black px-4 py-3 sm:py-2.5 rounded-xl text-xs uppercase flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      AKTIFKAN MODE STATISTIK
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs text-brand-muted">
+                  Approve tim lawan di tab <b>ANTREAN MASUK</b> atau tambahkan
+                  manual di <b>INPUT MANUAL</b> agar pertandingan otomatis
+                  aktif.
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Render modal Score-Only */}
+        <ScoreOnlyModal
+          isOpen={Boolean(basicScoreMatch)}
+          onClose={() => setBasicScoreMatch(null)}
+          match={basicScoreMatch}
+          eventSlug={event.slug}
+          eventId={event.id}
+          isPremiumUnlocked={Boolean(event.isPremiumUnlocked)}
+        />
+
+        {/* TABS NAVIGATION */}
+        <div className="max-w-5xl mx-auto px-4 sm:px-8 mt-8 space-y-6">
+          <div className="flex border-b border-border-main font-mono text-xs gap-4 sm:gap-6 overflow-x-auto pb-1">
+            <button
+              onClick={() => setActiveTab("PENDING")}
+              className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                activeTab === "PENDING"
+                  ? "text-brand-volt border-b-2 border-brand-volt"
+                  : "text-brand-muted hover:text-foreground"
+              }`}
+            >
+              <span>ANTREAN MASUK</span>
+              {pendingList.length > 0 && (
+                <span className="bg-brand-gold text-brand-dark px-2 py-0.2 text-[10px] rounded-full font-black">
+                  {pendingList.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => setActiveTab("CONFIRMED")}
+              className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                activeTab === "CONFIRMED"
+                  ? "text-brand-volt border-b-2 border-brand-volt"
+                  : "text-brand-muted hover:text-foreground"
+              }`}
+            >
+              <span>TIM TERKONFIRMASI ({confirmedList.length})</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("MANUAL_ADD")}
+              className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                activeTab === "MANUAL_ADD"
+                  ? "text-brand-volt border-b-2 border-brand-volt"
+                  : "text-brand-muted hover:text-foreground"
+              }`}
+            >
+              <span>INPUT MANUAL</span>
+            </button>
+
+            {/* TAB BARU: JADWAL & BAGAN GENERATOR */}
+            <button
+              onClick={() => setActiveTab("DRAWING")}
+              className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                activeTab === "DRAWING"
+                  ? "text-brand-volt border-b-2 border-brand-volt"
+                  : "text-brand-muted hover:text-foreground"
+              }`}
+            >
+              <span>JADWAL & BAGAN</span>
+              {event.scheduleStatus === "PUBLISHED" && (
+                <span className="w-2 h-2 rounded-full bg-brand-volt" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("STANDINGS")}
+              className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer  ${
+                activeTab === "STANDINGS"
+                  ? "text-brand-volt border-b-2 border-brand-volt"
+                  : "text-brand-muted hover:text-foreground"
+              }`}
+            >
+              <span>KLASEMEN</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("FINANCIAL")}
+              className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                activeTab === "FINANCIAL"
+                  ? "text-brand-volt border-b-2 border-brand-volt"
+                  : "text-brand-muted hover:text-foreground"
+              }`}
+            >
+              <span>OPERATIONAL</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("INFO_SETTINGS")}
+              className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                activeTab === "INFO_SETTINGS"
+                  ? "text-brand-volt border-b-2 border-brand-volt"
+                  : "text-brand-muted hover:text-foreground"
+              }`}
+            >
+              <span>INFO & FASILITAS</span>
+            </button>
+          </div>
+
+          {/* TAB 1: PENDING QUEUE */}
+          {activeTab === "PENDING" && (
+            <div className="space-y-4 font-mono text-xs">
+              {pendingList.length > 0 ? (
+                pendingList.map((item) => (
+                  <div
+                    key={item.id}
+                    className="bg-card border border-border-main rounded-3xl p-5 space-y-4 shadow-md"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border-main pb-3">
+                      <div>
+                        <span className="text-[10px] text-brand-muted font-bold block">
+                          {/* KODE: {item.bookingCode} */}
+                        </span>
+                        <h3 className="font-black text-base text-foreground uppercase">
+                          {item.teamName}
+                        </h3>
+                        <p className="text-[11px] text-brand-muted">
+                          Kapten: {item.captainName} ({item.contactPhone})
+                        </p>
+                      </div>
+                      <span className="text-[10px] bg-brand-gold/10 text-brand-gold border border-brand-gold/20 px-2.5 py-1 rounded-full font-bold">
+                        PENDING
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <a
+                        href={`https://api.whatsapp.com/send?phone=${item.contactPhone}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="bg-subcard border border-border-main text-green-600 dark:text-green-400 px-3 py-2 rounded-xl flex items-center gap-1.5 font-bold hover:bg-card transition-colors"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" /> CHAT WA
+                      </a>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => openActionModal(item, "REJECT")}
+                          className="bg-red-500/10 text-red-500 dark:text-red-400 border border-red-500/20 px-3.5 py-2 rounded-xl font-bold hover:bg-red-500/20 transition-colors cursor-pointer"
+                        >
+                          TOLAK
+                        </button>
+                        <button
+                          onClick={() => openActionModal(item, "APPROVE")}
+                          className="bg-btn-volt-bg text-btn-volt-text px-4 py-2 rounded-xl font-black flex items-center gap-1 hover:opacity-90 transition-opacity cursor-pointer"
+                        >
+                          <Check className="w-4 h-4" /> APPROVE
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="bg-card border border-border-main rounded-3xl p-10 text-center text-brand-muted">
+                  Tidak ada antrean pendaftaran baru.
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 2: CONFIRMED TEAMS LIST */}
+          {activeTab === "CONFIRMED" && (
+            <div className="space-y-4 font-mono text-xs">
+              <div className="flex justify-between items-center bg-card p-4 rounded-2xl border border-border-main shadow-md">
+                <span className="text-brand-muted font-bold uppercase">
+                  TOTAL TIM TERKONFIRMASI: {confirmedList.length} /{" "}
+                  {event.maxSlots}
+                </span>
+                {/* {confirmedList.length >= event.maxSlots && (
+                  <button
+                    onClick={handleOpenGeneratorModal}
+                    className="bg-btn-volt-bg text-btn-volt-text font-black px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
+                  >
+                    GENERATE JADWAL SEKARANG
+                  </button>
+                )} */}
+              </div>
+
+              {confirmedList.map((team, idx) => {
+                const canViewRoster = Boolean(team.teamId);
+
+                const handleRowClick = () => {
+                  if (!team.teamId) return;
+                  setRosterModalTeam({
+                    teamId: team.teamId,
+                    teamName: team.teamName,
+                    isCustom: team.isCustom,
+                  });
+                };
+
+                return (
+                  <div
+                    key={team.id}
+                    onClick={handleRowClick}
+                    role={canViewRoster ? "button" : undefined}
+                    tabIndex={canViewRoster ? 0 : undefined}
+                    onKeyDown={(e) => {
+                      if (
+                        canViewRoster &&
+                        (e.key === "Enter" || e.key === " ")
+                      ) {
+                        e.preventDefault();
+                        handleRowClick();
+                      }
+                    }}
+                    className={`bg-card border border-border-main rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md transition-all ${
+                      canViewRoster
+                        ? "hover:border-brand-volt/40 hover:bg-subcard/30 cursor-pointer group"
+                        : ""
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      {/* NOMOR URUT */}
+                      <span className="font-mono font-black text-xs text-brand-volt w-6 text-center shrink-0 tabular-nums">
+                        #{idx + 1}
+                      </span>
+
+                      {/* CLUB LOGO + FALLBACK INISIAL */}
+                      <div className="w-10 h-10 rounded-full bg-subcard border border-border-main ring-1 ring-brand-gold/30 flex items-center justify-center font-mono font-black text-xs text-brand-gold overflow-hidden shrink-0">
+                        {team.logoUrl ? (
+                          <img
+                            src={team.logoUrl}
+                            alt={team.teamName}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          team.teamName.slice(0, 3).toUpperCase()
+                        )}
+                      </div>
+
+                      {/* INFO TIM */}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="font-bold text-foreground group-hover:text-brand-volt uppercase truncate transition-colors">
+                            {team.teamName}
+                          </p>
+                          {team.isCustom ? (
+                            <span className="text-[9px] text-brand-gold px-2 py-0.5 rounded font-mono font-bold">
+                              AKUN KUSTOM
+                            </span>
+                          ) : (
+                            <span className="text-[9px] text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded font-mono flex items-center gap-0.5">
+                              AKUN KB
+                              <ShieldCheck className="w-3 h-3" />
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[10px] text-brand-muted truncate">
+                          Kapten / PIC: {team.captainName} ({team.contactPhone})
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      {canViewRoster && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRowClick();
+                          }}
+                          className="bg-subcard group-hover:bg-brand-volt/10 text-foreground group-hover:text-brand-volt border border-border-main group-hover:border-brand-volt/40 px-3 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          {team.isCustom ? (
+                            <>
+                              <UserPlus className="w-3.5 h-3.5 text-brand-volt" />
+                              <span>KELOLA ROSTER</span>
+                            </>
+                          ) : (
+                            <>
+                              <Users className="w-3.5 h-3.5 text-brand-volt" />
+                              <span>CEK ROSTER</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setTeamToRemove({
+                            id: team.id,
+                            teamName: team.teamName,
+                            isCustom: team.isCustom,
+                          });
+                        }}
+                        disabled={removeConfirmedMutation.isPending}
+                        className="text-brand-muted hover:text-red-500 dark:hover:text-red-400 p-2 cursor-pointer transition-colors disabled:opacity-50"
+                        title="Hapus Tim dari Event"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* TAB 3: DUAL-MODE MANUAL ADD */}
+          {activeTab === "MANUAL_ADD" && (
+            <div className="bg-card border border-border-main rounded-3xl p-6 sm:p-8 space-y-6 font-mono text-xs shadow-xl">
+              <div className="flex items-center justify-between border-b border-border-main pb-4">
+                <div>
+                  <h3 className="font-bold text-sm text-brand-volt uppercase tracking-wider flex items-center gap-2">
+                    <UserPlus className="w-4 h-4" /> AMBIL / TAMBAH SLOT TIM
+                  </h3>
+                  <p className="text-[10px] text-brand-muted mt-0.5">
+                    Prioritaskan cari akun tim resmi Kastabola agar statistik
+                    bertanding tercatat.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCustomMode(!isCustomMode);
+                    setSelectedTeam(null);
+                    setSearchQuery("");
+                  }}
+                  className={`px-3 py-1.5 rounded-xl border font-bold text-[10px] transition-colors flex items-center gap-1.5 cursor-pointer ${
+                    isCustomMode
+                      ? "bg-brand-gold/10 text-brand-gold border-brand-gold/30"
+                      : "bg-subcard text-foreground border-border-main hover:border-brand-volt/40"
+                  }`}
+                >
+                  {isCustomMode
+                    ? "MODE: CUSTOM / ANONYMOUS"
+                    : "GANTI KE: TIM CUSTOM"}
+                </button>
+              </div>
+
+              <form onSubmit={handleManualAddSubmit} className="space-y-4">
+                {!isCustomMode && (
+                  <div className="space-y-2 relative">
+                    <label className="text-foreground font-bold uppercase flex items-center gap-1.5">
+                      <Search className="w-3.5 h-3.5 text-brand-volt" /> CARI
+                      TIM TERDAFTAR DI KASTABOLA *
+                    </label>
+
+                    <div className="relative">
+                      <input
+                        type="text"
+                        placeholder="Ketik minimal 2 huruf nama tim (contoh: Bingung FC, Julu...)"
+                        value={searchQuery}
+                        onChange={(e) => {
+                          setSearchQuery(e.target.value);
+                          setSelectedTeam(null);
+                        }}
+                        className="w-full bg-subcard border border-border-main focus:border-brand-volt text-foreground placeholder-brand-muted/70 p-3 pr-24 rounded-xl outline-none transition-colors"
+                      />
+
+                      {isSearchingTeams && (
+                        <Loader2 className="w-4 h-4 text-brand-volt animate-spin absolute right-3 top-3.5" />
+                      )}
+
+                      {selectedTeam && (
+                        <span className="absolute right-3 top-3 text-[10px] bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-full font-bold">
+                          TERPILIH
+                        </span>
+                      )}
+                    </div>
+
+                    {/* HASIL PENCARIAN LIVE DARI API */}
+                    {!selectedTeam && debouncedQuery.trim().length >= 2 && (
+                      <div className="absolute z-20 top-full left-0 right-0 mt-1 bg-subcard border border-border-main rounded-2xl overflow-hidden shadow-2xl max-h-56 overflow-y-auto">
+                        {searchedEoTeams.length > 0
+                          ? searchedEoTeams.map((team) => (
+                              <button
+                                key={team.id}
+                                type="button"
+                                disabled={team.isAlreadyRegistered}
+                                onClick={() => handleSelectRegisteredTeam(team)}
+                                className={`w-full text-left p-3 flex items-center justify-between gap-2 border-b border-border-main/60 transition-colors ${
+                                  team.isAlreadyRegistered
+                                    ? "opacity-55 cursor-not-allowed bg-card/40"
+                                    : "hover:bg-card cursor-pointer"
+                                }`}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="w-7 h-7 rounded-lg bg-card border border-brand-volt/30 flex items-center justify-center font-bold text-[10px] text-brand-volt overflow-hidden shrink-0">
+                                    {team.logoUrl ? (
+                                      <img
+                                        src={team.logoUrl}
+                                        alt={team.name}
+                                        className="w-full h-full object-cover object-top"
+                                      />
+                                    ) : (
+                                      team.name.slice(0, 2).toUpperCase()
+                                    )}
+                                  </div>
+
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="font-bold text-foreground uppercase truncate">
+                                        {team.name}
+                                      </span>
+                                      {team.isCustom ? (
+                                        <span className="text-[8px] bg-brand-gold/10 text-brand-gold border border-brand-gold/30 px-1.5 py-0.2 rounded font-bold shrink-0">
+                                          CUSTOM EO
+                                        </span>
+                                      ) : (
+                                        <span className="text-[8px] bg-emerald-500/10 text-emerald-500 border border-emerald-500/25 px-1.5 py-0.2 rounded font-bold shrink-0">
+                                          KB OFFICIAL
+                                        </span>
+                                      )}
+                                    </div>
+                                    <span className="text-[10px] text-brand-muted block truncate">
+                                      Kapten / PJ: {team.captainName}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {team.isAlreadyRegistered && (
+                                  <span className="text-[9px] font-bold bg-red-500/10 text-red-400 border border-red-500/25 px-2 py-0.5 rounded-full shrink-0">
+                                    SUDAH TERDAFTAR
+                                  </span>
+                                )}
+                              </button>
+                            ))
+                          : !isSearchingTeams && (
+                              <div className="p-4 text-center space-y-2">
+                                <p className="text-[11px] text-brand-muted">
+                                  Tim <b>"{debouncedQuery}"</b> tidak ditemukan
+                                  di KastaBola.
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsCustomMode(true);
+                                    setCustomTeamName(
+                                      debouncedQuery.toUpperCase(),
+                                    );
+                                    setSearchQuery("");
+                                  }}
+                                  className="text-[10px] font-black text-brand-gold bg-brand-gold/10 border border-brand-gold/30 px-3 py-1.5 rounded-xl hover:bg-brand-gold/20 transition-colors cursor-pointer"
+                                >
+                                  + BUAT SEBAGAI TIM CUSTOM "
+                                  {debouncedQuery.toUpperCase()}"
+                                </button>
+                              </div>
+                            )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {isCustomMode && (
+                  <div className="space-y-1.5">
+                    <label className="text-brand-gold font-bold uppercase flex items-center gap-1.5">
+                      <UserPlus className="w-3.5 h-3.5" /> NAMA TIM CUSTOM /
+                      NON-MEMBER *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Contoh: TIM RONDA RW 05"
+                      value={customTeamName}
+                      onChange={(e) => setCustomTeamName(e.target.value)}
+                      className="w-full bg-subcard border border-brand-gold/40 focus:border-brand-gold text-foreground placeholder-brand-muted/70 p-3 rounded-xl outline-none transition-colors"
+                    />
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  <div className="space-y-1.5">
+                    <label className="text-foreground font-bold uppercase">
+                      NAMA KAPTEN / PJ
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Nama Penanggung Jawab"
+                      value={captainName}
+                      onChange={(e) => setCaptainName(e.target.value)}
+                      className="w-full bg-subcard border border-border-main focus:border-brand-volt text-foreground placeholder-brand-muted/70 p-3 rounded-xl outline-none transition-colors"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-foreground font-bold uppercase">
+                      NO. WHATSAPP
+                    </label>
+                    <input
+                      type="tel"
+                      placeholder="0812..."
+                      value={contactPhone}
+                      onChange={(e) => setContactPhone(e.target.value)}
+                      className="w-full bg-subcard border border-border-main focus:border-brand-volt text-foreground placeholder-brand-muted/70 p-3 rounded-xl outline-none transition-colors"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={manualAddMutation.isPending}
+                  className="w-full bg-btn-volt-bg text-btn-volt-text font-black py-3.5 rounded-2xl uppercase text-xs hover:opacity-90 transition-all flex items-center justify-center gap-2 shadow-lg shadow-brand-volt/10 cursor-pointer disabled:opacity-60"
+                >
+                  {manualAddMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Plus className="w-4 h-4" />
+                  )}
+                  <span>TAMBAHKAN TIM KE EVENT</span>
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* TAB 4: CONTROL PANEL JADWAL & BAGAN (STEP 3 & STEP 4 INTEGRATED UI) */}
+          {activeTab === "DRAWING" && (
+            <ManageEventDrawingTab
+              hasActivePass={hasActivePass}
+              event={event}
+              eventSlug={event.slug}
+              confirmedCount={confirmedList.length}
+              scheduleMatches={scheduleMatches}
+              isScheduleLoading={isScheduleLoading}
+              scheduleTimeSummary={scheduleTimeSummary}
+              isApplyingAutoFit={generateScheduleMutation.isPending}
+              onApplyAutoFit={(recommendedMinutes) => {
+                if (!scheduleTimeSummary) return;
+                generateScheduleMutation.mutate({
+                  rentalDurationMinutes:
+                    scheduleTimeSummary.rentalDurationMinutes,
+                  startTime: scheduleTimeSummary.startTime,
+                  matchDurationMinutes: recommendedMinutes,
+                  breakMinutes: scheduleTimeSummary.breakMinutes,
+                  pitchCount: scheduleTimeSummary.pitchCount,
+                  autoFitDuration: true,
+                  shuffle: false,
+                });
+              }}
+              onOpenGeneratorModal={handleOpenGeneratorModal}
+              onOpenReDrawConfirmModal={() => setIsReDrawConfirmModalOpen(true)}
+              onOpenPublishConfirmModal={() =>
+                setIsPublishConfirmModalOpen(true)
+              }
+            />
+          )}
+
+          {/* TAB 5:STANDINGS */}
+          {activeTab === "STANDINGS" && (
+            <PublicEventStandingsTab eventId={event?.id} isEOView />
+          )}
+
+          {/* TAB 6: FINANCIAL P&L & VENDOR OPS */}
+          {activeTab === "FINANCIAL" && (
+            <ManageEventFinancialTab
+              hasActivePass={hasActivePass}
+              event={event}
+            />
+          )}
+
+          {/* TAB 7 */}
+          {activeTab === "INFO_SETTINGS" && event && (
+            <EOEventInfoSettingsTab event={event} />
+          )}
+        </div>
+
+        {/* MODAL 1: STEP 3 PRE-CONFIRM & RE-DRAW PREVIEW MODAL */}
+        <ScheduleGeneratorModal
+          isOpen={isGenerateModalOpen}
+          onClose={() => setIsGenerateModalOpen(false)}
+          confirmedTeamCount={confirmedList.length}
+          eventDefaults={{
+            eventDate: remoteEvent?.eventDate,
+            eventType: remoteEvent?.eventType,
+            durationMinutes: remoteEvent?.durationMinutes,
+            pitchCount: remoteEvent?.pitchCount,
+            defaultMatchDuration: remoteEvent?.defaultMatchDuration,
+            defaultBreakMinutes: remoteEvent?.defaultBreakMinutes,
+          }}
+          matches={scheduleMatches}
+          timeSummary={scheduleTimeSummary}
+          isGenerating={generateScheduleMutation.isPending}
+          onGenerate={(payload) => generateScheduleMutation.mutate(payload)}
+          onRequestPublish={() => setIsPublishConfirmModalOpen(true)}
+        />
+
+        {/* MODAL 2: STEP 4 CONFIRMATION TO PUBLISH (KONFIRMASI PUBLIKASI) */}
+        {isPublishConfirmModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4 font-mono select-none">
+            <div className="w-full max-w-md bg-card border border-border-main rounded-3xl p-6 space-y-5 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-border-main pb-3">
+                <span className="font-bold text-xs uppercase tracking-wider text-brand-volt flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 text-brand-gold" />{" "}
+                  KONFIRMASI PUBLIKASI JADWAL
+                </span>
+                <button
+                  onClick={() => setIsPublishConfirmModalOpen(false)}
+                  className="text-brand-muted hover:text-foreground cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div className="bg-subcard border border-border-main p-4 rounded-2xl space-y-2">
+                  <p className="text-foreground font-bold uppercase">
+                    Publikasikan Jadwal & Bagan Sekarang?
+                  </p>
+                  <ul className="text-brand-muted text-[11px] space-y-1 list-disc list-inside">
+                    <li>
+                      Tab Jadwal & Hasil di halaman publik akan langsung aktif.
+                    </li>
+                    <li>Pendaftaran baru akan **otomatis dikunci.</li>
+                    <li>
+                      Perubahan jadwal publik setelah ini memerlukan re-draw
+                      ulang.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 pt-2">
+                <button
+                  onClick={() => setIsPublishConfirmModalOpen(false)}
+                  className="flex-1 bg-subcard text-brand-muted hover:text-foreground font-bold py-3 rounded-xl border border-border-main text-xs cursor-pointer transition-colors"
+                >
+                  PERIKSA LAGI
+                </button>
+                <button
+                  onClick={handleExecutePublish}
+                  disabled={publishScheduleMutation.isPending}
+                  className="flex-1 bg-btn-volt-bg text-btn-volt-text font-black py-3 rounded-xl text-xs flex items-center justify-center gap-1 shadow-lg shadow-brand-volt/10 cursor-pointer disabled:opacity-60"
+                >
+                  {publishScheduleMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Check className="w-4 h-4" />
+                  )}
+                  <span>YA, PUBLISH JADWAL</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL 3: RE-DRAW WARNING MODAL */}
+        {isReDrawConfirmModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4 font-mono select-none">
+            <div className="w-full max-w-md bg-card border border-border-main rounded-3xl p-6 space-y-5 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-border-main pb-3">
+                <span className="font-bold text-xs uppercase tracking-wider text-yellow-600 dark:text-yellow-400 flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4" /> PERINGATAN RE-DRAW
+                  JADWAL
+                </span>
+                <button
+                  onClick={() => setIsReDrawConfirmModalOpen(false)}
+                  className="text-brand-muted hover:text-foreground cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div className="bg-subcard border border-yellow-500/30 p-4 rounded-2xl space-y-2">
+                  <p className="text-yellow-600 dark:text-yellow-400 font-bold uppercase">
+                    Jadwal sudah berstatus Published!
+                  </p>
+                  <p className="text-brand-muted text-[11px] leading-relaxed">
+                    Melakukan acak ulang (*re-draw*) akan meriset susunan jam
+                    dan lawan tanding di publik. Pastikan tidak ada match yang
+                    sedang berjalan.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 pt-2">
+                <button
+                  onClick={() => setIsReDrawConfirmModalOpen(false)}
+                  className="flex-1 bg-subcard text-brand-muted hover:text-foreground font-bold py-3 rounded-xl border border-border-main text-xs cursor-pointer transition-colors"
+                >
+                  BATAL
+                </button>
+                <button
+                  onClick={handleExecuteReDraw}
+                  className="flex-1 bg-yellow-500 text-brand-dark font-black py-3 rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer hover:opacity-90 transition-opacity"
+                >
+                  <RefreshCw className="w-4 h-4" /> YA, RE-DRAW LAGI
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL APPROVE / REJECT PENDING QUEUE */}
+        {selectedItem && modalAction && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4 font-mono select-none">
+            <div className="w-full max-w-md bg-card border border-border-main rounded-3xl p-6 space-y-5 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-border-main pb-3">
+                <span className="font-bold text-xs uppercase tracking-wider text-brand-volt">
+                  {modalAction === "APPROVE"
+                    ? "KONFIRMASI APPROVE"
+                    : "KONFIRMASI PENOLAKAN"}
+                </span>
+                <button
+                  onClick={closeModal}
+                  className="text-brand-muted hover:text-foreground cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div className="bg-subcard border border-border-main p-4 rounded-2xl space-y-1">
+                  <p className="text-brand-muted text-[10px]">
+                    {/* KODE: {selectedItem.bookingCode} */}
+                  </p>
+                  <p className="text-base font-black text-foreground uppercase">
+                    {selectedItem.teamName}
+                  </p>
+                  <p className="text-brand-muted">
+                    Kapten: {selectedItem.captainName}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 pt-2">
+                <button
+                  onClick={closeModal}
+                  className="flex-1 bg-subcard text-brand-muted hover:text-foreground font-bold py-3 rounded-xl border border-border-main text-xs cursor-pointer transition-colors"
+                >
+                  BATAL
+                </button>
+                {modalAction === "APPROVE" ? (
+                  <button
+                    onClick={executeApprove}
+                    disabled={approveMutation.isPending}
+                    className="flex-1 bg-btn-volt-bg text-btn-volt-text font-black py-3 rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer hover:opacity-90 disabled:opacity-60"
+                  >
+                    {approveMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Check className="w-4 h-4" />
+                    )}
+                    <span>YA, APPROVE</span>
+                  </button>
+                ) : (
+                  <button
+                    onClick={executeReject}
+                    disabled={rejectMutation.isPending}
+                    className="flex-1 bg-red-500/20 text-red-500 dark:text-red-400 border border-red-500/30 font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer hover:bg-red-500/30 disabled:opacity-60"
+                  >
+                    {rejectMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <X className="w-4 h-4" />
+                    )}
+                    <span>YA, TOLAK</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {teamToRemove && (
+          <div
+            onClick={() => {
+              if (!removeConfirmedMutation.isPending) setTeamToRemove(null);
+            }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-md p-4 font-mono select-none"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bg-card border border-border-main rounded-3xl p-6 space-y-5 shadow-2xl animate-fade-in"
+            >
+              {/* HEADER */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-red-500/10 border border-red-500/25 flex items-center justify-center text-red-500 shrink-0">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-black text-sm text-foreground uppercase tracking-wide">
+                      HAPUS TIM DARI EVENT?
+                    </h3>
+                    <p className="text-[10px] text-brand-muted mt-0.5">
+                      Tindakan ini akan membatalkan slot tim.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={removeConfirmedMutation.isPending}
+                  onClick={() => setTeamToRemove(null)}
+                  className="text-brand-muted hover:text-foreground p-1.5 rounded-xl bg-subcard border border-border-main cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* DETAIL TIM YANG DIHAPUS */}
+              <div className="bg-subcard border border-border-main rounded-2xl p-4 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] text-brand-muted font-bold uppercase">
+                    TIM TERPILIH
+                  </span>
+                  <span
+                    className={`text-[9px] font-bold px-2 py-0.5 rounded ${
+                      teamToRemove.isCustom
+                        ? "bg-brand-gold/10 text-brand-gold border border-brand-gold/25"
+                        : "bg-emerald-500/10 text-emerald-500 border border-emerald-500/25"
+                    }`}
+                  >
+                    {teamToRemove.isCustom ? "AKUN KUSTOM" : "AKUN KB"}
+                  </span>
+                </div>
+
+                <p className="font-black text-sm text-foreground uppercase truncate">
+                  {teamToRemove.teamName}
+                </p>
+
+                <p className="text-[11px] text-brand-muted leading-relaxed pt-1">
+                  Kuota terisi event akan otomatis berkurang{" "}
+                  <span className="text-brand-volt font-bold">(-1 slot)</span>{" "}
+                  dan slot kembali terbuka untuk tim lain.
+                </p>
+              </div>
+
+              {/* ACTION BUTTONS */}
+              <div className="grid grid-cols-2 gap-3 pt-1">
+                <button
+                  type="button"
+                  disabled={removeConfirmedMutation.isPending}
+                  onClick={() => setTeamToRemove(null)}
+                  className="w-full bg-subcard hover:bg-card text-foreground border border-border-main font-bold py-3 rounded-xl text-xs uppercase transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  BATAL
+                </button>
+
+                <button
+                  type="button"
+                  disabled={removeConfirmedMutation.isPending}
+                  onClick={handleConfirmRemoveTeam}
+                  className="w-full bg-red-500 hover:bg-red-600 text-white font-black py-3 rounded-xl text-xs uppercase flex items-center justify-center gap-1.5 shadow-lg shadow-red-500/20 transition-all cursor-pointer disabled:opacity-60"
+                >
+                  {removeConfirmedMutation.isPending ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>MENGHAPUS...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>YA, HAPUS TIM</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {rosterModalTeam && (
+          <CustomTeamRosterModal
+            isOpen={Boolean(rosterModalTeam)}
+            onClose={() => setRosterModalTeam(null)}
+            teamId={rosterModalTeam.teamId}
+            teamName={rosterModalTeam.teamName}
+            isCustom={rosterModalTeam.isCustom}
+          />
+        )}
+
+        {event?.id && (
+          <MatchScoreModal
+            isOpen={Boolean(selectedMatchForScore)}
+            onClose={() => setSelectedMatchForScore(null)}
+            eventId={event.id}
+            match={selectedMatchForScore}
+          />
+        )}
+      </div>
+    </>
+  );
+}

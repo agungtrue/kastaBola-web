@@ -1,125 +1,201 @@
-import Link from 'next/link';
+import Link from "next/link";
+import Logo from "@/components/Logo";
+import { ArrowUpRight, ExternalLink, MessageCircle } from "lucide-react";
 
 export default function Footer() {
   return (
-    <footer className="bg-brand-dark border-t border-brand-card text-white font-sans">
-      <div className="container mx-auto px-6 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-12">
-          
-          <div className="md:col-span-1 flex flex-col gap-4">
-            <Link href="/" className="flex items-center gap-2 group">
-              <div className="w-9 h-9 bg-brand-card rounded-lg flex items-center justify-center border-2 border-brand-volt group-hover:bg-brand-volt transition-colors duration-300">
-                <span className="font-sport font-black text-2xl text-brand-volt group-hover:text-brand-dark">K</span>
+    <footer className="relative bg-background border-t border-border-main text-foreground font-sans select-none transition-colors">
+      {/* Subtle Top Stadium Accent Line */}
+      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-brand-volt/50 to-transparent" />
+
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-14">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-8">
+          {/* 1. BRAND, TAGLINE & SOCIALS (6 COLS) */}
+          <div className="md:col-span-6 space-y-4">
+            <Link href="/" className="inline-flex items-center gap-2.5 group">
+              <Logo size={34} />
+              <div className="flex flex-col">
+                <span className="font-sans font-black text-xl tracking-tight text-foreground group-hover:text-brand-volt transition-colors leading-none">
+                  KASTA<span className="text-brand-volt">BOLA</span>
+                  <span className="text-brand-muted font-normal text-xs">.ID</span>
+                </span>
+                <span className="text-[9px] text-brand-muted tracking-widest font-bold uppercase font-mono mt-0.5">
+                  AUTHENTIC FOOTBALL ECOSYSTEM
+                </span>
               </div>
-              <span className="font-sport font-bold text-xl tracking-wider">KASTA<span className="text-brand-volt">BOLA</span>.ID</span>
             </Link>
-            <p className="text-sm text-brand-muted leading-relaxed">
-              Platform data, statistik, dan hierarki peringkat resmi sepak bola amatir regional berbasis sistem kalkulasi FIFA Elo Rating.
+
+            <p className="text-xs sm:text-sm font-mono text-brand-muted leading-relaxed max-w-md">
+              Platform all-in-one sepak bola amatir: cari jadwal main bareng,
+              turnamen FEO, statistik karier pemain & tim, hingga tools
+              operasional Event Organizer.
             </p>
-            {/* Live Data Badge Indicator */}
-            {/* <div className="inline-flex items-center gap-2 bg-brand-card border border-brand-card px-3 py-1.5 rounded-full w-fit mt-2">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-volt opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-volt"></span>
-              </span>
-              <span className="text-[11px] font-mono tracking-wider text-brand-muted uppercase">ELO Engine: Online</span>
-            </div> */}
-          </div>
 
-          <div>
-            <h4 className="font-sport font-bold text-sm tracking-widest text-brand-gold uppercase mb-6">
-              Sistem Kasta
-            </h4>
-            <ul className="space-y-3.5 text-sm text-brand-muted">
-              <li>
-                <Link href="#leaderboard" className="hover:text-brand-volt transition-colors duration-200 flex items-center gap-1">
-                  <span>🏆</span> Kasta Elit <span className="text-[10px] text-brand-gold font-mono">(1800+ pts)</span>
-                </Link>
-              </li>
-              <li>
-                <Link href="#leaderboard" className="hover:text-brand-volt transition-colors duration-200 flex items-center gap-1">
-                  <span>⚡</span> Kasta Utama <span className="text-[10px] text-white font-mono">(1400-1799)</span>
-                </Link>
-              </li>
-              <li>
-                <Link href="#leaderboard" className="hover:text-brand-volt transition-colors duration-200 flex items-center gap-1">
-                  <span>🛡️</span> Kasta Semenjana <span className="text-[10px] text-brand-muted font-mono">(1000-1399)</span>
-                </Link>
-              </li>
-            </ul>
-          </div>
+            {/* SOCIAL & DIRECT CONTACT */}
+            <div className="flex items-center gap-2 pt-1">
+              <Link
+                href="https://instagram.com/kastabola_"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram Kastabola"
+                className="w-9 h-9 bg-card border border-border-main rounded-xl flex items-center justify-center text-brand-muted hover:text-brand-volt hover:border-brand-volt/40 transition-all"
+              >
+                <svg
+                  className="w-4 h-4 stroke-current fill-none"
+                  viewBox="0 0 24 24"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                </svg>
+              </Link>
 
-          <div>
-            <h4 className="font-sport font-bold text-sm tracking-widest text-white uppercase mb-6">
-              Fitur & Korporasi
-            </h4>
-            <ul className="space-y-3.5 text-sm text-brand-muted font-medium">
-              <li>
-                <Link href="#features" className="hover:text-brand-volt transition-colors duration-200">
-                  Papan Skor Digital
-                </Link>
-              </li>
-              <li>
-                <Link href="#features" className="hover:text-brand-volt transition-colors duration-200">
-                  Arsip Statistik Tim
-                </Link>
-              </li>
-              <li>
-                <Link href="#features" className="hover:text-brand-volt transition-colors duration-200">
-                  Dokumentasi Media HD
-                </Link>
-              </li>
-              <li>
-                <Link href="/rules" className="hover:text-brand-volt transition-colors duration-200 text-brand-volt/90 font-semibold">
-                  Turnamen Resmi & Event 
-                </Link>
-              </li>
-            </ul>
-          </div>
+              <Link
+                href="https://x.com/kastabolaid"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="X Twitter Kastabola"
+                className="w-9 h-9 bg-card border border-border-main rounded-xl flex items-center justify-center text-brand-muted hover:text-brand-volt hover:border-brand-volt/40 transition-all"
+              >
+                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+              </Link>
 
-          <div>
-            <h4 className="font-sport font-bold text-sm tracking-widest text-white uppercase mb-6">
-              Find Us & Media
-            </h4>
-            <p className="text-sm text-brand-muted mb-4 leading-relaxed">
-
-            </p>
-            <div className="flex items-center gap-3">
-              <Link href="https://x.com/kastabolaid" target="_blank" className="w-10 h-10 bg-brand-card rounded-lg flex items-center justify-center text-brand-muted hover:text-brand-volt hover:border hover:border-brand-volt transition-all duration-300">
+              <Link
+                href="https://youtube.com/@kasta_bola"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="YouTube Kastabola"
+                className="w-9 h-9 bg-card border border-border-main rounded-xl flex items-center justify-center text-brand-muted hover:text-brand-volt hover:border-brand-volt/40 transition-all"
+              >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                  <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.517 3.545 12 3.545 12 3.545s-7.517 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.871.508 9.388.508 9.388.508s7.517 0 9.388-.508a3.003 3.003 0 0 0 2.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
                 </svg>
               </Link>
-              <Link href="https://instagram.com/kastabola_" target="_blank" className="w-10 h-10 bg-brand-card rounded-lg flex items-center justify-center text-brand-muted hover:text-brand-volt hover:border hover:border-brand-volt transition-all duration-300">
-                <svg className="w-5 h-5 stroke-current fill-none" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-                </svg>
-              </Link>
-              <Link href="https://youtube.com/@kasta_bola" target="_blank" className="w-10 h-10 bg-brand-card rounded-lg flex items-center justify-center text-brand-muted hover:text-brand-volt hover:border hover:border-brand-volt transition-all duration-300">
-                <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-                  <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.517 3.545 12 3.545 12 3.545s-7.517 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.871.508 9.388.508 9.388.508s7.517 0 9.388-.508a3.003 3.003 0 0 0 2.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-                </svg>
+
+              <Link
+                href="https://wa.me/6287769675686"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WhatsApp Admin Kastabola"
+                className="h-9 px-3 bg-card border border-border-main rounded-xl inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-brand-muted hover:text-brand-volt hover:border-brand-volt/40 transition-all"
+              >
+                <MessageCircle className="w-3.5 h-3.5 text-brand-volt" />
+                <span>ADMIN WA</span>
               </Link>
             </div>
           </div>
 
+          {/* 2. EKSPLORASI & KOMUNITAS (3 COLS) */}
+          <div className="md:col-span-3 font-mono space-y-3.5 text-xs sm:text-sm">
+            <h4 className="font-sans font-black text-xs tracking-widest text-brand-gold uppercase">
+              Eksplorasi
+            </h4>
+            <ul className="space-y-2.5 text-brand-muted">
+              <li>
+                <Link
+                  href="/events"
+                  className="hover:text-brand-volt transition-colors inline-flex items-center gap-1.5"
+                >
+                  Jadwal Event & Matchday
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/events?type=OPEN_MATCH"
+                  className="hover:text-brand-volt transition-colors inline-flex items-center gap-1.5"
+                >
+                  Open Play (Slot Individu)
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/teams"
+                  className="hover:text-brand-volt transition-colors inline-flex items-center gap-1.5"
+                >
+                  Direktori Tim & Sparing
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/eo"
+                  className="hover:text-brand-volt transition-colors inline-flex items-center gap-1.5"
+                >
+                  Direktori Event Organizer
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* 3. PLATFORM & ORGANIZER (3 COLS) */}
+          <div className="md:col-span-3 font-mono space-y-3.5 text-xs sm:text-sm">
+            <h4 className="font-sans font-black text-xs tracking-widest text-foreground uppercase">
+              Platform & EO Hub
+            </h4>
+            <ul className="space-y-2.5 text-brand-muted">
+              <li>
+                <Link
+                  href="/pricing"
+                  className="hover:text-brand-volt transition-colors inline-flex items-center gap-1.5"
+                >
+                  Harga & Paket PPE
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/dashboard"
+                  className="hover:text-brand-volt transition-colors inline-flex items-center gap-1.5"
+                >
+                  Daftarkan Tim Gratis
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/dashboard"
+                  className="hover:text-brand-volt transition-colors inline-flex items-center gap-1.5"
+                >
+                  Buat Event / EO Hub
+                </Link>
+              </li>
+              {/* <li className="pt-0.5">
+                <Link
+                  href="/dashboard/organizers"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-brand-volt hover:underline"
+                >
+                  <span>Klaim Free Trial 24 Jam</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
+              </li> */}
+            </ul>
+          </div>
         </div>
       </div>
 
-      <div className="bg-brand-card/30 border-t border-brand-card py-6">
-        <div className="container mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs tracking-wider text-brand-muted">
+      {/* COPYRIGHT & ECOSYSTEM BAR */}
+      <div className="bg-card/50 border-t border-border-main/80 py-4 font-mono text-xs">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-center gap-2.5 text-brand-muted text-center sm:text-left">
           <div>
-            © 2026 <span className="font-semibold text-white/90">Kastabola.id</span>. All Rights Reserved.
+            © 2026{" "}
+            <span className="font-bold text-foreground">Kastabola.id</span>. All
+            Rights Reserved.
           </div>
-          <div className="flex items-center gap-1 text-[11px]">
-            <span>⚡ Proudly part of</span>
-            <Link href="https://julucoffee.com" target="_blank" className="text-white hover:text-brand-volt font-bold transition-colors">
-              Julu Coffee & Snacks
+          {/* <div className="flex items-center gap-1.5 text-[11px]">
+            <span>Part of</span>
+            <Link
+              href="https://julucoffee.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-foreground hover:text-brand-volt font-bold transition-colors inline-flex items-center gap-1"
+            >
+              Julu Coffee & Snacks{" "}
+              <ExternalLink className="w-3 h-3 text-brand-volt" />
             </Link>
             <span>Ecosystem</span>
-          </div>
+          </div> */}
         </div>
       </div>
     </footer>

@@ -1,0 +1,588 @@
+"use client";
+
+import React, { useState, useEffect, useMemo } from "react";
+import {
+  X,
+  Wand2,
+  Shuffle,
+  Check,
+  Loader2,
+  Clock,
+  Layers,
+  Trophy,
+  Lightbulb,
+} from "lucide-react";
+import {
+  DrawFormat,
+  GenerateSchedulePayload,
+  ScheduledMatchItem,
+  ScheduleTimeSummary,
+} from "../api/manageEventApi";
+import ScheduleTimeBudgetBar from "./ScheduleTimeBudgetBar";
+
+interface ScheduleGeneratorModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  confirmedTeamCount: number;
+  eventDefaults?: {
+    eventDate?: string | null;
+    eventType?: string | null;
+    durationMinutes?: number;
+    pitchCount?: number;
+    defaultMatchDuration?: number;
+    defaultBreakMinutes?: number;
+  };
+  matches: ScheduledMatchItem[];
+  timeSummary?: ScheduleTimeSummary | null;
+  isGenerating: boolean;
+  onGenerate: (payload: GenerateSchedulePayload) => void;
+  onRequestPublish: () => void;
+}
+
+function extractWibStartTime(eventDate?: string | null): string {
+  if (!eventDate) return "19:00";
+  try {
+    const d = new Date(eventDate);
+    if (Number.isNaN(d.getTime())) return "19:00";
+    const formatted = new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "Asia/Jakarta",
+    }).format(d);
+    return /^([01]\d|2[0-3]):([0-5]\d)$/.test(formatted) ? formatted : "19:00";
+  } catch {
+    return "19:00";
+  }
+}
+
+function addMinutesToTime(startTime: string, minutesToAdd: number): string {
+  const [h, m] = startTime.split(":").map(Number);
+  const base = (h || 0) * 60 + (m || 0);
+  const total = (((base + minutesToAdd) % 1440) + 1440) % 1440;
+  const hh = Math.floor(total / 60)
+    .toString()
+    .padStart(2, "0");
+  const mm = (total % 60).toString().padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+export default function ScheduleGeneratorModal({
+  isOpen,
+  onClose,
+  confirmedTeamCount,
+  eventDefaults,
+  matches,
+  timeSummary,
+  isGenerating,
+  onGenerate,
+  onRequestPublish,
+}: ScheduleGeneratorModalProps) {
+  const [format, setFormat] = useState<DrawFormat>("ROUND_ROBIN");
+  const [rentalDurationMinutes, setRentalDurationMinutes] = useState(120);
+  const [startTime, setStartTime] = useState("19:00");
+  const [matchDurationMinutes, setMatchDurationMinutes] = useState(20);
+  const [breakMinutes, setBreakMinutes] = useState(5);
+  const [pitchCount, setPitchCount] = useState(1);
+  const [matchesPerTeam, setMatchesPerTeam] = useState(3);
+  const [includeThirdPlace, setIncludeThirdPlace] = useState(false);
+
+  // Sinkronkan form dengan data tersimpan di server saat modal dibuka / setelah Auto-Fit
+  useEffect(() => {
+    if (!isOpen) return;
+
+    if (timeSummary && matches.length > 0) {
+      setRentalDurationMinutes(timeSummary.rentalDurationMinutes);
+      setStartTime(timeSummary.startTime);
+      setMatchDurationMinutes(timeSummary.matchDurationMinutes);
+      setBreakMinutes(timeSummary.breakMinutes);
+      setPitchCount(timeSummary.pitchCount);
+    } else {
+      setRentalDurationMinutes(eventDefaults?.durationMinutes ?? 120);
+      setStartTime(extractWibStartTime(eventDefaults?.eventDate));
+      setMatchDurationMinutes(eventDefaults?.defaultMatchDuration ?? 20);
+      setBreakMinutes(eventDefaults?.defaultBreakMinutes ?? 5);
+      setPitchCount(eventDefaults?.pitchCount ?? 1);
+      if (eventDefaults?.eventType === "KNOCKOUT") {
+        setFormat("KNOCKOUT");
+      }
+    }
+  }, [isOpen, timeSummary, matches.length, eventDefaults]);
+
+  // Kalkulasi live preview kapasitas waktu sewa sesuai rumus backend
+  const liveAnalysis = useMemo(() => {
+    const n = Math.max(0, confirmedTeamCount);
+    const safeMatchesPerTeam = Math.max(1, Number(matchesPerTeam) || 3);
+    let expectedMatches = 0;
+
+    if (n >= 2) {
+      if (format === "LEAGUE_KNOCKOUT") {
+        const groupMatches = Math.floor((n * safeMatchesPerTeam) / 2);
+        const koMatches = includeThirdPlace ? 4 : 3; // 2 Semifinal + 1 Final (+1 Juara 3 jika aktif)
+        expectedMatches = groupMatches + koMatches;
+      } else if (format === "KNOCKOUT") {
+        expectedMatches = n - 1;
+      } else if (format === "DOUBLE_ROUND_ROBIN") {
+        expectedMatches = n * (n - 1);
+      } else {
+        expectedMatches = (n * (n - 1)) / 2;
+      }
+    }
+
+    const safePitches = Math.max(1, Number(pitchCount) || 1);
+    const safeRental = Math.max(30, Number(rentalDurationMinutes) || 120);
+    const safeMatchDur = Math.max(1, Number(matchDurationMinutes) || 20);
+    const safeBreak = Math.max(0, Number(breakMinutes) || 0);
+
+    const totalTimeSlots =
+      expectedMatches > 0 ? Math.ceil(expectedMatches / safePitches) : 0;
+
+    const totalUsedMinutes =
+      totalTimeSlots > 0
+        ? totalTimeSlots * safeMatchDur +
+          Math.max(0, totalTimeSlots - 1) * safeBreak
+        : 0;
+
+    const remainingMinutes = safeRental - totalUsedMinutes;
+    const isOvertime = remainingMinutes < 0;
+
+    const rawRecommended =
+      totalTimeSlots > 0
+        ? Math.floor(
+            (safeRental - Math.max(0, totalTimeSlots - 1) * safeBreak) /
+              totalTimeSlots,
+          )
+        : safeMatchDur;
+
+    const recommendedMatchDuration = Math.max(5, rawRecommended);
+    const estimatedEndTime = addMinutesToTime(startTime, totalUsedMinutes);
+
+    const summary: ScheduleTimeSummary = {
+      rentalDurationMinutes: safeRental,
+      pitchCount: safePitches,
+      totalMatches: expectedMatches,
+      totalTimeSlots,
+      startTime,
+      estimatedEndTime,
+      matchDurationMinutes: safeMatchDur,
+      breakMinutes: safeBreak,
+      totalUsedMinutes,
+      remainingMinutes,
+      isOvertime,
+      recommendedMatchDuration,
+    };
+
+    return {
+      summary,
+      rawRecommended,
+    };
+  }, [
+    confirmedTeamCount,
+    format,
+    matchesPerTeam,
+    includeThirdPlace,
+    rentalDurationMinutes,
+    startTime,
+    matchDurationMinutes,
+    breakMinutes,
+    pitchCount,
+  ]);
+
+  if (!isOpen) return null;
+
+  const buildPayload = (
+    shuffle: boolean,
+    overrideDuration?: number,
+    autoFitDuration = false,
+  ): GenerateSchedulePayload => ({
+    format,
+    rentalDurationMinutes: Math.max(30, Number(rentalDurationMinutes) || 120),
+    startTime,
+    matchDurationMinutes:
+      overrideDuration ?? Math.max(5, Number(matchDurationMinutes) || 20),
+    breakMinutes: Math.max(0, Number(breakMinutes) || 0),
+    pitchCount: Math.max(1, Number(pitchCount) || 1),
+    ...(format === "LEAGUE_KNOCKOUT"
+      ? {
+          matchesPerTeam: Math.max(1, Number(matchesPerTeam) || 3),
+          includeThirdPlace,
+        }
+      : {}),
+    autoFitDuration,
+    shuffle,
+  });
+
+  const handleApplyAutoFit = (recommendedMinutes: number) => {
+    setMatchDurationMinutes(recommendedMinutes);
+    // Pertahankan urutan tim jika draft sudah ada (shuffle: false), atau acak jika belum ada
+    onGenerate(buildPayload(matches.length === 0, recommendedMinutes, true));
+  };
+
+  // Saran format cerdas berdasarkan sisa waktu sewa
+  const showDoubleRoundRobinHint =
+    format === "ROUND_ROBIN" &&
+    confirmedTeamCount >= 2 &&
+    confirmedTeamCount <= 4 &&
+    liveAnalysis.summary.remainingMinutes >= 35;
+
+  const showKnockoutHint =
+    format !== "KNOCKOUT" &&
+    confirmedTeamCount >= 5 &&
+    liveAnalysis.rawRecommended < 12;
+
+  return (
+    <div
+      onClick={() => {
+        if (!isGenerating) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-md p-4 font-mono select-none overflow-y-auto"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-2xl bg-card border border-border-main rounded-3xl p-6 sm:p-7 space-y-5 shadow-2xl my-8 animate-fade-in"
+      >
+        {/* HEADER */}
+        <div className="flex items-start justify-between gap-3 border-b border-border-main pb-4">
+          <div>
+            <span className="font-bold text-xs uppercase tracking-wider text-brand-volt flex items-center gap-1.5">
+              SMART SCHEDULE & TIME BUDGET ENGINE
+            </span>
+            <p className="text-[11px] text-brand-muted mt-0.5">
+              Sesuaikan durasi sewa lapangan ({confirmedTeamCount} tim
+              terkonfirmasi) agar seluruh laga selesai tepat waktu.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={isGenerating}
+            onClick={onClose}
+            className="text-brand-muted hover:text-foreground p-1.5 rounded-xl bg-subcard border border-border-main cursor-pointer transition-colors disabled:opacity-50"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* LIVE TIME BUDGET INDICATOR + TOMBOL AUTO-FIT */}
+        <ScheduleTimeBudgetBar
+          summary={liveAnalysis.summary}
+          rawRecommendedDuration={liveAnalysis.rawRecommended}
+          isApplyingAutoFit={isGenerating}
+          onApplyAutoFit={handleApplyAutoFit}
+        />
+
+        {/* FORMAT SELECTOR */}
+        <div className="space-y-2">
+          <label className="text-[10px] text-brand-muted uppercase font-bold flex items-center gap-1.5">
+            <Trophy className="w-3.5 h-3.5 text-brand-gold" /> FORMAT KOMPETISI
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            {[
+              {
+                value: "ROUND_ROBIN" as DrawFormat,
+                title: "SINGLE ROUND-ROBIN",
+                desc: "Trofeo / Liga (1x Ketemu)",
+              },
+              {
+                value: "DOUBLE_ROUND_ROBIN" as DrawFormat,
+                title: "DOUBLE ROUND-ROBIN",
+                desc: "Home & Away (2x Ketemu)",
+              },
+              {
+                value: "KNOCKOUT" as DrawFormat,
+                title: "SISTEM GUGUR",
+                desc: "Bracket / Auto-BYE",
+              },
+              {
+                value: "LEAGUE_KNOCKOUT" as DrawFormat,
+                title: "SISTEM PENYISIHAN",
+                desc: "Mini Liga & Masuk Semi Final",
+              },
+            ].map((opt) => {
+              const active = format === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setFormat(opt.value)}
+                  className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                    active
+                      ? "bg-brand-volt/10 border-brand-volt text-foreground"
+                      : "bg-subcard border-border-main text-brand-muted hover:text-foreground"
+                  }`}
+                >
+                  <p
+                    className={`text-[11px] font-black uppercase ${
+                      active ? "text-brand-volt" : "text-foreground"
+                    }`}
+                  >
+                    {opt.title}
+                  </p>
+                  <p className="text-[10px] text-brand-muted mt-0.5">
+                    {opt.desc}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* SMART FORMAT HINT */}
+          {showDoubleRoundRobinHint && (
+            <div className="flex items-center justify-between gap-2 bg-brand-gold/10 border border-brand-gold/30 rounded-xl px-3 py-2 text-[10px]">
+              <span className="text-foreground flex items-center gap-1.5">
+                <Lightbulb className="w-3.5 h-3.5 text-brand-gold shrink-0" />
+                Waktu sewa masih sisa{" "}
+                <strong>{liveAnalysis.summary.remainingMinutes} menit</strong>.
+                Coba Double Round-Robin agar lebih puas main!
+              </span>
+              <button
+                type="button"
+                onClick={() => setFormat("DOUBLE_ROUND_ROBIN")}
+                className="text-brand-gold font-black underline shrink-0 cursor-pointer"
+              >
+                PAKAI 2X KETEMU
+              </button>
+            </div>
+          )}
+
+          {showKnockoutHint && (
+            <div className="flex items-center justify-between gap-2 bg-brand-gold/10 border border-brand-gold/30 rounded-xl px-3 py-2 text-[10px]">
+              <span className="text-foreground flex items-center gap-1.5">
+                <Lightbulb className="w-3.5 h-3.5 text-brand-gold shrink-0" />
+                {confirmedTeamCount} tim dengan Round-Robin membuat durasi per
+                game sangat singkat. Gunakan Sistem Gugur agar lebih ideal.
+              </span>
+              <button
+                type="button"
+                onClick={() => setFormat("KNOCKOUT")}
+                className="text-brand-gold font-black underline shrink-0 cursor-pointer"
+              >
+                UBAH KE GUGUR
+              </button>
+            </div>
+          )}
+        </div>
+
+        {format === "LEAGUE_KNOCKOUT" && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-subcard border border-brand-volt/30 rounded-2xl p-3.5">
+            <div>
+              <label className="text-[9px] text-brand-muted uppercase block font-bold">
+                MAIN PER TIM (FASE KLASEMEN)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={Math.max(1, confirmedTeamCount - 1)}
+                value={matchesPerTeam}
+                onChange={(e) => setMatchesPerTeam(Number(e.target.value))}
+                className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
+              />
+              <p className="text-[9px] text-brand-muted mt-1">
+                Default 3x main per tim (diundi), lalu Top 4 masuk Semifinal.
+              </p>
+            </div>
+
+            <div className="flex flex-col justify-center">
+              <label className="text-[9px] text-brand-muted uppercase block font-bold mb-1.5">
+                PEREBUTAN JUARA 3
+              </label>
+              <button
+                type="button"
+                onClick={() => setIncludeThirdPlace((prev) => !prev)}
+                className={`w-full py-2 px-3 rounded-xl border text-[10px] font-bold uppercase text-left transition-colors cursor-pointer ${
+                  includeThirdPlace
+                    ? "bg-brand-volt/10 border-brand-volt text-brand-volt"
+                    : "bg-card border-border-main text-foreground"
+                }`}
+              >
+                {includeThirdPlace
+                  ? "AKTIF (ADA LAGA JUARA 3)"
+                  : "NONAKTIF (JUARA 3 BERSAMA)"}
+              </button>
+              <p className="text-[9px] text-brand-muted mt-1">
+                Nonaktifkan untuk hemat 1 slot waktu (Juara 3 Bersama).
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* PARAMETER WAKTU SEWA & LAPANGAN */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 bg-subcard p-4 rounded-2xl border border-border-main">
+          <div>
+            <label className="text-[9px] text-brand-muted uppercase block font-bold">
+              SEWA (MENIT)
+            </label>
+            <input
+              type="number"
+              min={30}
+              max={720}
+              step={15}
+              value={rentalDurationMinutes}
+              onChange={(e) => setRentalDurationMinutes(Number(e.target.value))}
+              className="w-full bg-card border border-brand-volt/40 rounded-xl px-2.5 py-1.5 text-xs font-black text-brand-volt outline-none mt-1 focus:border-brand-volt transition-colors"
+            />
+          </div>
+
+          <div>
+            <label className="text-[9px] text-brand-muted uppercase block font-bold">
+              KICK-OFF AWAL
+            </label>
+            <input
+              type="time"
+              value={startTime}
+              onChange={(e) => setStartTime(e.target.value)}
+              className="w-full bg-card border border-border-main rounded-xl px-2 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
+            />
+          </div>
+
+          <div>
+            <label className="text-[9px] text-brand-muted uppercase block font-bold">
+              PER GAME (MNT)
+            </label>
+            <input
+              type="number"
+              min={5}
+              max={120}
+              value={matchDurationMinutes}
+              onChange={(e) => setMatchDurationMinutes(Number(e.target.value))}
+              className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
+            />
+          </div>
+
+          <div>
+            <label className="text-[9px] text-brand-muted uppercase block font-bold">
+              JEDA (MENIT)
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={60}
+              value={breakMinutes}
+              onChange={(e) => setBreakMinutes(Number(e.target.value))}
+              className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
+            />
+          </div>
+
+          <div className="col-span-2 sm:col-span-1">
+            <label className="text-[9px] text-brand-muted uppercase block font-bold">
+              JML LAPANGAN
+            </label>
+            <input
+              type="number"
+              min={1}
+              max={10}
+              value={pitchCount}
+              onChange={(e) => setPitchCount(Number(e.target.value))}
+              className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
+            />
+          </div>
+
+          <div className="col-span-2 sm:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            {matches.length > 0 && (
+              <button
+                type="button"
+                disabled={isGenerating}
+                onClick={() => onGenerate(buildPayload(false))}
+                className="w-full bg-card border border-border-main hover:border-brand-volt/40 text-foreground font-bold py-2.5 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <Clock className="w-3.5 h-3.5 text-brand-volt" />
+                <span>TERAPKAN WAKTU (TANPA ACAK)</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={isGenerating}
+              onClick={() => onGenerate(buildPayload(true))}
+              className={`${
+                matches.length > 0 ? "w-full" : "sm:col-span-2 w-full"
+              } bg-card border border-brand-volt/40 hover:bg-brand-volt/10 text-foreground hover:text-brand-volt font-black py-2.5 px-4 rounded-xl text-[11px] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60`}
+            >
+              {isGenerating ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin text-brand-volt" />
+                  <span>MENGACAK & MENYIMPAN...</span>
+                </>
+              ) : (
+                <>
+                  <Shuffle className="w-4 h-4 text-brand-gold" />
+                  <span>ACAK / GENERATE ULANG JADWAL</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* PREVIEW MATCH LIST */}
+        <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-brand-volt" />
+              PRATINJAU JADWAL ({matches.length} PERTANDINGAN)
+            </span>
+            {matches.length > 0 && (
+              <span className="text-[9px] font-bold text-yellow-500 bg-yellow-500/10 border border-yellow-500/25 px-2 py-0.5 rounded-full">
+                TERSIMPAN SEBAGAI DRAFT
+              </span>
+            )}
+          </div>
+
+          {matches.length > 0 ? (
+            matches.map((m) => (
+              <div
+                key={m.id}
+                className="bg-subcard border border-border-main rounded-2xl p-3 flex items-center justify-between gap-3 text-xs"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase">
+                    <span className="text-brand-muted">#{m.matchNumber}</span>
+                    <span className="text-brand-volt">{m.round}</span>
+                    <span className="text-brand-muted flex items-center gap-1">
+                      • <Clock className="w-3 h-3" /> {m.time} WIB
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 font-black text-foreground uppercase mt-1">
+                    <span className="truncate">{m.homeTeam}</span>
+                    <span className="text-brand-muted text-[10px] font-normal px-1.5 py-0.5 bg-card rounded border border-border-main">
+                      VS
+                    </span>
+                    <span className="truncate">{m.awayTeam}</span>
+                  </div>
+                </div>
+
+                <span className="text-[9px] bg-card text-brand-muted px-2.5 py-1 rounded-lg border border-border-main shrink-0 font-mono">
+                  {m.pitch}
+                </span>
+              </div>
+            ))
+          ) : (
+            <div className="bg-subcard/50 border border-dashed border-border-main rounded-2xl p-7 text-center text-[11px] text-brand-muted">
+              Klik tombol <b>"ACAK / GENERATE ULANG JADWAL"</b> di atas untuk
+              membuat susunan pertandingan.
+            </div>
+          )}
+        </div>
+
+        {/* MODAL FOOTER ACTIONS */}
+        <div className="flex flex-col sm:flex-row items-center gap-3 pt-2 border-t border-border-main">
+          <button
+            type="button"
+            disabled={isGenerating}
+            onClick={onClose}
+            className="w-full sm:w-1/2 bg-subcard text-foreground hover:bg-card font-bold py-3 rounded-xl border border-border-main text-xs cursor-pointer transition-colors disabled:opacity-50"
+          >
+            TUTUP & SIMPAN DRAFT
+          </button>
+
+          <button
+            type="button"
+            disabled={isGenerating || matches.length === 0}
+            onClick={onRequestPublish}
+            className="w-full sm:w-1/2 bg-btn-volt-bg text-btn-volt-text font-black py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:opacity-90 shadow-lg shadow-brand-volt/10 cursor-pointer disabled:opacity-50"
+          >
+            <Check className="w-4 h-4" /> PUBLISH JADWAL KE PUBLIK
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

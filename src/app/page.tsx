@@ -1,163 +1,315 @@
 // src/app/page.tsx
-import Link from 'next/link';
+import Link from "next/link";
 import FadeIn from "@/components/styles/FadeIn";
-import Header from "@/components/Header"
-import Footer from "@/components/Footer"
-
-// Komponen Card Kecil untuk Preview Leaderboard
-const TeamRankCard = ({ rank, name, points }: { rank: number; name: string; points: number }) => (
-  <div className="flex items-center justify-between bg-brand-card p-4 rounded-lg border border-transparent hover:border-brand-volt transition-all duration-300">
-    <div className="flex items-center gap-4">
-      {/* Peringkat 1-3 menggunakan warna Emas Juara (brand-gold) */}
-      <div className={`font-sport font-black text-2xl w-8 text-center ${rank <= 3 ? 'text-brand-gold' : 'text-brand-muted'}`}>
-        #{rank}
-      </div>
-      <div className="w-10 h-10 rounded-full bg-brand-dark border border-brand-volt flex items-center justify-center font-bold text-xs text-brand-muted">
-        LOGO
-      </div>
-      <div className="font-semibold text-white tracking-wide uppercase">{name}</div>
-    </div>
-    <div className="flex items-center gap-2">
-      <div className="font-sport text-xl text-white">{points} pts</div>
-      <div className="text-brand-volt text-xs">▲</div>
-    </div>
-  </div>
-);
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import {
+  Calendar,
+  MapPin,
+  Users,
+  ShieldCheck,
+  Share2,
+  Clock,
+  Sparkles,
+  ShieldAlert,
+  Camera,
+  Droplets,
+  Search,
+  PlusCircle,
+  Coins,
+  Trophy,
+  ArrowRight,
+  Shield,
+  MessageCircle,
+  Zap,
+  CheckCircle2,
+  CalendarPlus,
+  Swords,
+} from "lucide-react";
+import { HomeLiveEventsSection } from "@/features/events/components/HomeLiveEventsSection";
+import { HomeEventsSearchBar } from "@/features/events/components/HomeEventsSearchBar";
 
 export default function Home() {
-  // Nomor WhatsApp Admin KastaBola
-  const whatsappNumber = "6287769675686"; 
-  const whatsappBaseUrl = `https://wa.me/${whatsappNumber}`;
-
   return (
-    <div className="flex flex-col min-h-screen bg-brand-dark">
-      <Header/>
+    <div className="flex flex-col min-h-screen bg-background text-foreground font-sans transition-colors">
+      <Header />
+
       <main className="flex-grow">
-        {/* 2. Hero Section */}
-        <section className="relative bg-brand-dark py-24 md:py-32 overflow-hidden">
-          {/* Efek Garis Jaring Lapangan (Menggunakan Stadium Steel #161B22) */}
-          <div className="absolute inset-0 opacity-15" style={{
-            backgroundImage: `linear-gradient(#161B22 1px, transparent 1px), linear-gradient(90deg, #161B22 1px, transparent 1px)`,
-            backgroundSize: '40px 40px'
-          }}></div>
-          
-          <div className="container mx-auto px-6 relative z-10 text-center">
-            <FadeIn delay={100}>
-              <h1 className="font-sport font-black text-6xl md:text-8xl uppercase leading-none tracking-tighter text-white mb-6">
-                TENTUKAN <span className="text-brand-gold">KASTA</span> TIM KAMU!.
+        {/* 1. HERO SECTION */}
+        <section className="relative bg-background pt-20 pb-15 md:pt-28 md:pb-20 overflow-hidden border-b border-border-main">
+          {/* Efek Grid Lapangan */}
+          {/* <div
+            className="absolute inset-0 opacity-20 dark:opacity-10 pointer-events-none transition-opacity"
+            style={{
+              backgroundImage: `linear-gradient(var(--brand-volt) 1px, transparent 1px), linear-gradient(90deg, var(--brand-volt) 1px, transparent 1px)`,
+              backgroundSize: "50px 50px",
+            }}
+          /> */}
+
+          <div
+            className="absolute inset-0 opacity-20 dark:opacity-20 pointer-events-none transition-opacity bg-cover bg-center"
+            style={{
+              backgroundImage: `
+    url('/banner_lap_4.jpg'), 
+    linear-gradient(var(--brand-volt) 1px, transparent 1px), 
+    linear-gradient(90deg, var(--brand-volt) 1px, transparent 1px)
+  `,
+              backgroundSize: "cover, 50px 50px, 50px 50px",
+              backgroundPosition: "center, 0 0, 0 0",
+              filter: "saturate(1.6) brightness(1.15)",
+            }}
+          />
+
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10 text-center space-y-8">
+            {/* <FadeIn delay={100}>
+              <div className="inline-flex items-center gap-2 bg-brand-volt/10 border border-brand-volt/20 px-4 py-1.5 rounded-full font-mono text-xs text-brand-volt uppercase font-bold tracking-wider">
+                OFFICIAL COMMUNITY &
+                AUTHENTIC FOOTBALL PORTAL
+              </div>
+            </FadeIn> */}
+
+            <FadeIn delay={200}>
+              <h1 className="font-black text-5xl sm:text-7xl md:text-8xl uppercase leading-none tracking-tight text-foreground max-w-5xl mx-auto">
+                PORTAL UTAMA{" "}
+                <span className="bg-clip-text text-transparent bg-gradient-to-r from-hero-grad-from via-hero-grad-via to-hero-grad-to">
+                  KOMUNITAS & EVENT SEPAK BOLA
+                </span>
+                .
               </h1>
             </FadeIn>
 
-            <FadeIn delay={200}>
-              <p className="max-w-2xl mx-auto text-lg md:text-xl text-white/80 mb-12 leading-relaxed">
-                Sparing amatir rasa Liga Profesional dengan statistik abadi, peringkat resmi regional, dan dokumentasi media premium berbasis <span className="text-brand-volt font-semibold">Koefisien Rating</span>.
+            <FadeIn delay={300}>
+              <p className="max-w-2xl mx-auto text-sm sm:text-base md:text-lg text-foreground font-mono leading-relaxed">
+                Ekosistem digital all-in-one! Dari main bareng, entertainment,
+                tools Event Organizer, hingga pencatatan statistik karier tim &
+                pemain.
               </p>
             </FadeIn>
-            {/* Tombol CTA Utama menggunakan Electric Volt Neon */}
 
-            <FadeIn delay={300}>
-              <Link href="#cta" className="inline-block bg-brand-volt text-brand-dark font-black text-xl px-12 py-5 rounded-full uppercase tracking-wider hover:scale-105 transition-transform duration-300 shadow-lg shadow-brand-volt/20">
-                Amankan Slot Free Trial Timmu
-              </Link>
+            <FadeIn>
+              <div className="space-y-12 py-12">
+                {/* 3 PILLAR CARDS */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
+                  <div className="bg-card border border-border-main hover:border-brand-gold/50 rounded-3xl p-6 space-y-4 relative overflow-hidden group transition-all">
+                    <div className="text-brand-volt font-mono text-[10px] font-bold uppercase tracking-widest">
+                      EVENT & MATCH ENGINE
+                    </div>
+                    <h3 className="text-xl font-black uppercase text-foreground group-hover:text-brand-gold transition-colors">
+                      TOOLS PARTNER EVENT
+                    </h3>
+                    <p className="font-mono text-brand-muted leading-relaxed">
+                      Dashboard untuk Organizer. kelola pendaftaran Open List,
+                      turnamen FEO, draft tim, Match Engine, hasil pertandingan
+                      serta transparansi finansial untuk EO.
+                    </p>
+                  </div>
+
+                  <div className="bg-card border border-border-main hover:border-brand-gold/50 rounded-3xl p-6 space-y-4 relative overflow-hidden group transition-all">
+                    <div className="text-brand-volt font-mono text-[10px] font-bold uppercase tracking-widest">
+                      COMMUNITY
+                    </div>
+                    <h3 className="text-xl font-black uppercase text-foreground group-hover:text-brand-gold transition-colors">
+                      KOMUNITAS & OPEN LIST
+                    </h3>
+                    <p className="font-mono text-brand-muted leading-relaxed">
+                      Jelajah slot Open Play perorangan, cari lawan tanding tim,
+                      dan bangun jaringan komunitas sepak bola lokal di kota
+                      kamu.
+                    </p>
+                  </div>
+
+                  <div className="bg-card border border-border-main hover:border-brand-gold/50 rounded-3xl p-6 space-y-4 relative overflow-hidden group transition-all">
+                    <div className="text-brand-volt font-mono text-[10px] font-bold uppercase tracking-widest">
+                      CAREER STATS
+                    </div>
+                    <h3 className="text-xl font-black uppercase text-foreground group-hover:text-brand-gold transition-colors">
+                      STATISTIK TIM & PEMAIN
+                    </h3>
+                    <p className="font-mono text-brand-muted leading-relaxed">
+                      Bangun Player Card digital kamu. Catat goal, assist,
+                      status MVP, line up team dan riwayat pertandingan secara
+                      real-time ala pemain profesional.
+                    </p>
+                  </div>
+                </div>
+              </div>
             </FadeIn>
-          </div>
-        </section>
 
-        {/* 3. Features (Comparison) */}
-        <section className="bg-brand-card py-20 border-t border-brand-card">
-          <div className="container mx-auto px-6">
-            <h2 className="font-sport font-bold text-4xl text-white text-center uppercase tracking-tight mb-16">
-              Mengapa KastaBola?
-            </h2>
-            <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
-
+            {/* DUAL CTA BUTTONS */}
             <FadeIn delay={400}>
-              {/* Sparing Biasa (Kiri) */}
-              <div className="bg-brand-dark p-8 rounded-2xl border border-red-900/30 opacity-60">
-                <div className="text-red-500 text-sm font-bold uppercase tracking-widest mb-6 flex items-center gap-2">
-                  <span>❌</span> SPARING AMATIR BIASA
-                </div>
-                <ul className="space-y-5 text-brand-muted">
-                  <li>• Tidak ada papan score digital</li>
-                  <li>• Skor Terlupakan Setelah Lapangan Tutup</li>
-                  <li>• Ego Pemain Terpendam Tanpa Bukti</li>
-                  <li>• Koefisien Koefisien Koefisien... Apa itu?</li>
-                </ul>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2 font-mono">
+                <Link
+                  href="/events"
+                  className="w-full sm:w-auto bg-btn-volt-bg text-btn-volt-text font-black text-xs sm:text-sm px-8 py-4 rounded-2xl uppercase tracking-wider hover:opacity-90 transition-all duration-300 shadow-xl shadow-brand-volt/10 flex items-center justify-center gap-2"
+                >
+                  <Search className="w-4 h-4 stroke-[3]" />
+                  <span>Jelajahi Semua Event</span>
+                </Link>
+
+                <Link
+                  href="/dashboard/eo"
+                  className="w-full sm:w-auto bg-card border border-border-main hover:border-brand-volt/50 text-foreground font-bold text-xs sm:text-sm px-8 py-4 rounded-2xl uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2"
+                >
+                  <PlusCircle className="w-4 h-4 text-brand-volt" />
+                  <span>Buat Event / EO Hub</span>
+                </Link>
               </div>
             </FadeIn>
 
-            <FadeIn delay={600}>
-              {/* KastaBola Premium (Kanan) */}
-              <div className="bg-brand-dark p-8 rounded-2xl border-2 border-brand-volt shadow-xl shadow-brand-volt/5 relative">
-                <div className="absolute -top-3 right-6 bg-brand-gold text-brand-dark text-xs font-bold px-4 py-1.5 rounded-full uppercase tracking-wider">PREMIUM</div>
-                <div className="text-brand-volt text-sm font-bold uppercase tracking-widest mb-6 flex items-center gap-2">
-                  <span>✅</span> EKOSISTEM KASTABOLA
-                </div>
-                <ul className="space-y-5 text-white">
-                  <li>• Feature Papan Skor digital</li>
-                  <li>• Statistik & Rekor Abadi tersimpan</li>
-                  <li>• Validasi Performa dan Statistik</li>
-                  <li>• <span className="font-bold text-brand-gold">Peringkat Kasta Resmi berbasis FIFA Elo</span></li>
-                </ul>
-              </div>
+            {/* QUICK SEARCH WIDGET */}
+            <FadeIn delay={500}>
+              {/* <HeroSearchWidget /> */}
+              <HomeEventsSearchBar />
             </FadeIn>
-            </div>
           </div>
         </section>
 
-        {/* 4. Preview: Leaderboard Mockup */}
-        <FadeIn delay={700}>
-          <section className="bg-brand-dark py-20">
-            <div className="container mx-auto px-6 max-w-4xl">
-              <div className="p-6 md:p-8 rounded-3xl border border-brand-card bg-gradient-to-br from-brand-card to-brand-dark">
-                <div className="flex items-center justify-between mb-8 pb-4 border-b border-brand-card">
-                  <h3 className="font-sport font-black text-3xl md:text-4xl text-white uppercase tracking-tighter">
-                    KASTA UTAMA REGIONAL
+        {/* 2. LIVE EVENT FEED */}
+        <HomeLiveEventsSection />
+
+        {/* 3. VALUE PROP SECTION */}
+        <FadeIn>
+          <section
+            id="event-section"
+            className="bg-background py-20 border-t border-b border-border-main"
+          >
+            <div
+              className="absolute inset-0 opacity-10 dark:opacity-10 pointer-events-none transition-opacity bg-cover bg-center"
+              style={{
+                backgroundColor: "rgba(11, 14, 17, 0.6)",
+                backgroundImage: `
+    url('/banner_lap_1.jpg'), 
+    linear-gradient(var(--brand-volt) 1px, transparent 1px), 
+    linear-gradient(90deg, var(--brand-volt) 1px, transparent 1px)
+  `,
+                backgroundSize: "cover, 50px 50px, 50px 50px",
+                backgroundPosition: "center, 0 0, 0 0",
+                filter: "saturate(1.6) brightness(1.15)",
+              }}
+            />
+
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-12">
+              <div className="text-center space-y-5 sm:space-y-6 max-w-2xl mx-auto">
+                {/* <div>
+                  <span className="inline-flex items-center gap-2 text-brand-volt font-mono text-[10px] font-bold uppercase tracking-widest bg-brand-volt/10 border border-brand-volt/20 px-4 py-1.5 rounded-full">
+                    FITUR ORGANIZER & KOMUNITAS
+                  </span>
+                </div> */}
+
+                <h2 className="text-3xl sm:text-5xl font-black uppercase text-foreground tracking-tight leading-tight sm:leading-tight">
+                  KELOLA EVENT TANPA RUGI OPERASIONAL
+                </h2>
+
+                <p className="font-mono text-[14px] sm:text-[16px] text-foreground leading-relaxed sm:leading-relaxed">
+                  Kastabola mengoptimalkan performa EO dengan transparansi modal
+                  operasional (Financial Matrix) dan alat bantu digital bagi
+                  official di pinggir lapangan.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-mono">
+                <div className="bg-card border border-border-main hover:border-brand-volt/50 rounded-3xl p-6 space-y-4 relative overflow-hidden transition-all group">
+                  <div className="w-12 h-12 rounded-2xl text-brand-volt border border-brand-volt/20 flex items-center justify-center">
+                    <CalendarPlus className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-lg font-black text-foreground uppercase transition-colors">
+                    EVENT CREATION ENGINE
                   </h3>
-                  <div className="text-brand-muted text-xs font-medium tracking-wider">JUNI 2026</div>
+                  <p className="text-brand-muted leading-relaxed text-[14px] sm:text-[16px]">
+                    Kemudahan penuh bagi EO untuk menentukan mode event/FEO,
+                    pengundian tim (
+                    <span className="text-foreground font-bold">
+                      auto-drawing
+                    </span>
+                    ), hingga penyusunan jadwal pertandingan otomatis yang
+                    terintegrasi langsung ke sistem.
+                  </p>
                 </div>
-                
-                <div className="space-y-4">
-                  <TeamRankCard rank={1} name="GARUDA FC" points={1850} />
-                  <TeamRankCard rank={2} name="BEKASI JAYA" points={1790} />
-                  <TeamRankCard rank={3} name="BINGUNG FC" points={1600} /> 
-                  <TeamRankCard rank={4} name="BINTANG MUDA" points={1580} />
-                  <TeamRankCard rank={5} name="PUTRA DAERAH" points={1420} />
-                  <TeamRankCard rank={6} name="NGGA BINGUNG FC" points={1320} />
+
+                <div className="bg-card border border-border-main hover:border-brand-volt/50 rounded-3xl p-6 space-y-4 relative overflow-hidden transition-all group">
+                  <div className="w-12 h-12 rounded-2xl text-brand-volt border border-brand-volt/20 flex items-center justify-center">
+                    <Coins className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-lg font-black text-foreground uppercase transition-colors">
+                    FINANCIAL MATRIX ENGINE
+                  </h3>
+                  <p className="text-brand-muted leading-relaxed text-[14px] sm:text-[16px]">
+                    Kalkulasi otomatis Gross Omset vs Biaya Operasional (Sewa
+                    Lapangan, Honor Wasit, Media, Air Minum) untuk proyeksi{" "}
+                    <span className="text-foreground font-bold">
+                      Keuntungan Bersih EO (Net Profit)
+                    </span>{" "}
+                    secara presisi.
+                  </p>
+                </div>
+
+                <div className="bg-card border border-border-main hover:border-brand-volt/50 rounded-3xl p-6 space-y-4 relative overflow-hidden transition-all group">
+                  <div className="absolute top-3 right-3 bg-btn-volt-bg text-btn-volt-text text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase">
+                    Fitur Unggulan
+                  </div>
+                  <div className="w-12 h-12 rounded-2xl text-brand-volt border border-brand-volt/20 flex items-center justify-center">
+                    <Swords className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-lg font-black text-foreground uppercase transition-colors">
+                    LIVE MATCH ENGINE
+                  </h3>
+                  <p className="text-brand-muted leading-relaxed text-[14px] sm:text-[16px]">
+                    Fitur khusus wasit & official matchday untuk mencatat{" "}
+                    <span className="text-foreground font-bold">
+                      skor real-time, statistik gol, assist, kartu, hingga penentuan MVP
+                    </span>
+                    {' '}secara langsung yang tersinkronisasi
+                    ke Tim & Pemain.
+                  </p>
                 </div>
               </div>
             </div>
           </section>
         </FadeIn>
 
-        {/* 5. CTA (WA Form) Section */}
-        <section id="cta" className="bg-brand-card py-24 border-t border-brand-card">
-          <div className="container mx-auto px-6 text-center">
-            <h2 className="font-sport font-black text-5xl md:text-7xl text-brand-gold uppercase leading-none tracking-tighter mb-6">
-              SLOT TRIAL MEI TERBATAS.
-            </h2>
-            <p className="max-w-xl mx-auto text-lg text-white mb-12">
-              Tim Anda berhak mendapatkan uji coba <span className="font-bold text-brand-volt">GRATIS 1 BULAN</span> penuh akses KastaBola. Kunci slot pendaftaran tim Anda sekarang sebelum kuota penuh.
-            </p>
-            
-            {/* Teks bergaya Mad Libs Form */}
-            {/* <div className="max-w-xl mx-auto bg-brand-dark p-8 rounded-2xl border border-brand-card mb-12 text-left text-brand-muted leading-relaxed font-sans shadow-inner">
-              Halo Admin KastaBola, saya Kapten Tim <span className="font-semibold text-white border-b-2 border-brand-volt inline-block w-40 text-center">[ NAMA TIM ]</span> yang berbasis di <span className="font-semibold text-white border-b-2 border-brand-volt inline-block w-48 text-center">[ WILAYAH ]</span>. Kami ingin mengunci slot pendaftaran <span className="font-bold text-brand-gold">FREE TRIAL MEI</span>. Tolong segera verifikasi tim kami.
+        {/* 4. CTA SECTION */}
+        <section className="bg-card py-20 md:py-24 border-t border-border-main text-center relative overflow-hidden select-none">
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-brand-volt/5 rounded-full blur-[120px] pointer-events-none" />
+
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-6 relative z-10">
+            {/* <div className="inline-flex items-center gap-2 bg-brand-volt/10 border border-brand-volt/30 text-brand-volt font-mono text-[10px] sm:text-xs font-bold px-3.5 py-1.5 rounded-full uppercase tracking-widest">
+              <span className="w-2 h-2 rounded-full bg-brand-volt animate-pulse" />
+              KLAIM FREE TRIAL PPE MATCHDAY
             </div> */}
 
-            <Link href={`${whatsappBaseUrl}?text=Halo%20KastaBola%2C%20saya%20Kapten%20Tim%20%5B NAMA TIM %5D%20yang%20berbasis%20di%20%5B WILAYAH %5D.%20Kami%20ingin%20mengunci%20slot%20pendaftaran%20FREE%20TRIAL%20MEI.`} target="_blank" className="inline-block bg-brand-volt text-brand-dark font-black text-xl px-12 py-5 rounded-full uppercase tracking-wider hover:bg-white transition-all duration-300">
-              Kunci Slot Tim Kamu via WhatsApp
-            </Link>
+            <h2 className="font-black text-3xl sm:text-5xl md:text-6xl text-foreground uppercase tracking-tight leading-tight">
+              SIAP MENJADI PARTNER <br className="hidden sm:inline" />
+              <span className="bg-clip-text text-transparent bg-gradient-to-r from-hero-grad-from via-hero-grad-via to-hero-grad-to">
+                EO KASTABOLA?
+              </span>
+            </h2>
+
+            <p className="font-mono text-[14px] sm:text-[16px] text-brand-muted max-w-xl mx-auto leading-relaxed">
+              Daftarkan profil EO atau komunitas kamu sekarang dan klaim{" "}
+              <span className="text-brand-volt font-bold">
+                Free Trial 24 Jam (PPE Engine)
+              </span>{" "}
+              untuk mencoba sistem live score, pencatatan statistik otomatis,
+              dan kalkulator finansial di event pertama kamu!
+            </p>
+
+            <div className="pt-2">
+              <Link
+                href="/dashboard/organizers"
+                className="inline-flex items-center justify-center gap-2 bg-btn-volt-bg text-btn-volt-text font-mono font-black text-xs sm:text-sm px-8 sm:px-10 py-4 rounded-2xl uppercase tracking-wider hover:opacity-90 transition-all duration-300 shadow-xl shadow-brand-volt/10 active:scale-[0.99] cursor-pointer"
+              >
+                <span>KLAIM FREE TRIAL 24 JAM ➔</span>
+              </Link>
+            </div>
+
+            {/* <p className="font-mono text-[10px] text-brand-muted uppercase tracking-widest pt-2">
+              AUTHENTIC FOOTBALL ECOSYSTEM
+            </p> */}
           </div>
         </section>
       </main>
 
-      <Footer/>
-      {/* <footer className="bg-brand-dark py-8 border-t border-brand-card">
-        <div className="container mx-auto px-6 text-center text-brand-muted text-xs tracking-wider">
-          © 2026 kastabola.id Part of Julu Coffee & Snacks Ecosystem.
-        </div>
-      </footer> */}
+      <Footer />
     </div>
   );
 }
