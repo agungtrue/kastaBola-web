@@ -102,7 +102,7 @@ export default function EOManageProfilePage() {
   );
 
   const eoEvents = organizer?.events ?? [];
-  const isVerified = true
+  const isVerified = false
 
   const handleSlugChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawSlug = e.target.value

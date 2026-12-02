@@ -116,6 +116,17 @@ export default function Header() {
               HARGA
             </Link>
 
+            <Link
+              href="/about"
+              className={`px-3 py-2 rounded-xl transition-colors ${
+                isActive('/about')
+                  ? 'text-brand-volt bg-brand-volt/10'
+                  : 'text-brand-muted hover:text-brand-volt hover:bg-subcard'
+              }`}
+            >
+              TENTANG KAMI
+            </Link>
+
             {/* Menu khusus user terautentikasi */}
             <AuthGate>
               <Link
@@ -251,6 +262,17 @@ export default function Header() {
               }`}
             >
               HARGA
+            </Link>
+            <Link
+              href="/about"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={`px-3 py-2 rounded-xl transition-colors ${
+                isActive('/about')
+                  ? 'text-brand-volt bg-brand-volt/10'
+                  : 'text-brand-muted hover:text-brand-volt hover:bg-subcard'
+              }`}
+            >
+              TENTANG KAMI
             </Link>
 
             <AuthGate>
