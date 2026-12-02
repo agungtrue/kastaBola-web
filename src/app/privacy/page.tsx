@@ -94,9 +94,7 @@ export default function PrivacyPage() {
                 3. Penyimpanan &amp; Keamanan Data
               </h2>
               <p>
-                Data Anda disimpan pada infrastruktur cloud terenkripsi
-                (DigitalOcean Managed Database &amp; Object Storage CDN dengan
-                protokol HTTPS/TLS). Kami tidak menjual, menyewakan, atau
+                Data Anda disimpan pada infrastruktur cloud terenkripsi. Kami tidak menjual, menyewakan, atau
                 memperdagangkan data pribadi pengguna kepada pihak ketiga mana
                 pun.
               </p>

@@ -7,7 +7,6 @@ import {
   Calendar,
   MapPin,
   Users,
-  ShieldCheck,
   Share2,
   Clock,
   Lock,
@@ -20,18 +19,9 @@ import {
   ArrowLeft,
   Shirt,
   Info,
-  Trophy,
-  Flame,
-  Medal,
-  Swords,
-  Award,
-  Crown,
-  Zap,
-  HelpCircle,
   ChevronRight,
   CheckCircle2,
   HeartPulse,
-  Sparkles,
   BadgeCheck,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -738,7 +728,7 @@ export default function EventPublicClient() {
                   <div>
                     <h3 className="font-bold text-xs text-foreground uppercase tracking-wider flex items-center gap-2">
                       <Users className="w-4 h-4 text-brand-volt" />
-                      {isTeamEvent ? "DAFTAR TIM TERDAFTAR" : "PESERTA SLOT"}
+                      {isTeamEvent ? "TIM TERDAFTAR" : "PESERTA SLOT"}
                     </h3>
                     <p className="text-[10px] text-brand-muted mt-0.5">
                       Kuota Terisi: {event.filledSlots} / {event.maxSlots}{" "}

@@ -1,4 +1,3 @@
-// src/app/page.tsx
 import Link from "next/link";
 import FadeIn from "@/components/styles/FadeIn";
 import Header from "@/components/Header";
