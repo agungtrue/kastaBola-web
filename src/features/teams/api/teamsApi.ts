@@ -3,6 +3,7 @@ import {
   PublicTeamsFilter,
   PublicTeamsPageResponse,
 } from "../types/team.types";
+import { TeamMatchHistoryResponse } from "../types/team-detail.types";
 
 export interface TeamPlayer {
   id: string;
@@ -163,6 +164,46 @@ export const teamsApi = {
         hasNextPage: false,
       },
     };
+  },
+
+  getTeamMatches: async (
+    publicSlug: string,
+    params?: {
+      result?: "ALL" | "WIN" | "DRAW" | "LOSS";
+      status?: string;
+      page?: number;
+      limit?: number;
+    },
+  ): Promise<TeamMatchHistoryResponse> => {
+    const { data } = await axiosClient.get(`/teams/${publicSlug}/matches`, {
+      params: {
+        result: params?.result && params.result !== "ALL" ? params.result : undefined,
+        status: params?.status,
+        page: params?.page ?? 1,
+        limit: params?.limit ?? 10,
+      },
+    });
+
+    if (Array.isArray(data?.data)) {
+      return {
+        items: data.data,
+        meta: data.meta ?? {
+          page: params?.page ?? 1,
+          limit: params?.limit ?? 10,
+          totalItems: data.data.length,
+          totalPages: 1,
+          hasNextPage: false,
+        },
+      };
+    }
+
+    return (
+      data?.data ??
+      data ?? {
+        items: [],
+        meta: { page: 1, limit: 10, totalItems: 0, totalPages: 1, hasNextPage: false },
+      }
+    );
   },
 
   updateTeam: async (teamId: string, payload: UpdateTeamPayload) => {

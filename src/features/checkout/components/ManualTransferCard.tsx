@@ -46,7 +46,7 @@ export function ManualTransferCard({
 
   return (
     <div className="bg-card border border-border-main rounded-3xl p-6 md:p-8 space-y-6 shadow-2xl relative overflow-hidden">
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-brand-volt via-brand-gold to-brand-volt" />
+      <div className="absolute top-0 left-0 right-0 h-1 bg-linear-to-r from-brand-volt via-brand-gold to-brand-volt" />
 
       {/* PAYMENT HEADER */}
       <div className="flex items-center justify-between border-b border-border-main pb-4">

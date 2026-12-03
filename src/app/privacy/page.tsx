@@ -136,7 +136,7 @@ export default function PrivacyPage() {
           </div>
 
           <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
-            <span>&copy; {new Date().getFullYear()} KastaBola</span>
+            <span></span>
             <Link href="/terms" className="text-brand-volt hover:underline">
               Syarat &amp; Ketentuan &rarr;
             </Link>

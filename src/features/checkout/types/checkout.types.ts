@@ -40,6 +40,6 @@ export const PLANS: Record<PlanType, PlanDetail> = {
 
 export const BANK_DETAILS: BankDetails = {
   bankName: "BANK CENTRAL ASIA (BCA)",
-  accountNumber: "8410293812",
-  accountHolder: "PT KASTABOLA DIGITAL INDONESIA",
+  accountNumber: "0840550583",
+  accountHolder: "SYUHADA DWI AGUNG",
 };

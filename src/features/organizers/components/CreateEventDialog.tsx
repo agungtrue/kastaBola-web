@@ -57,8 +57,8 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
     gameFormat: "7v7",
 
     // Inklusi Fasilitas
-    includeReferee: false,
-    includePhotographer: false,
+    includeReferee: true,
+    includePhotographer: true,
     includeWater: true,
     includeBibs: true,
     includeFirstAid: true,

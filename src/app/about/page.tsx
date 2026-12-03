@@ -140,7 +140,7 @@ export default function AboutPage() {
             <FadeIn delay={300}>
               <p className="max-w-2xl mx-auto text-sm sm:text-base md:text-lg text-foreground font-mono leading-relaxed">
                 KastaBola.id lahir dari keresahan nyata di lapangan mini soccer
-                dan sepak bola amatir: EO yang kewalahan mengurus teknis secara
+                dan sepak bola amatir yang dimana Penyelenggara (EO) kewalahan mengurus teknis secara
                 manual, serta komunitas yang kehilangan jejak sejarah
                 pertandingannya setelah laga usai.
               </p>
@@ -345,7 +345,7 @@ export default function AboutPage() {
             <p className="font-mono text-[14px] sm:text-[16px] text-brand-muted max-w-xl mx-auto leading-relaxed">
               Daftarkan profil EO atau komunitas kamu sekarang dan klaim{" "}
               <span className="text-brand-volt font-bold">
-                Free Trial 24 Jam (PPE Engine)
+                Free Trial (PPE Matchday)
               </span>{" "}
               untuk mengelola event, klasemen, dan statistik tim secara
               otomatis!
@@ -356,7 +356,7 @@ export default function AboutPage() {
                 href="/dashboard"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-btn-volt-bg text-btn-volt-text font-black text-xs sm:text-sm px-8 sm:px-10 py-4 rounded-2xl uppercase tracking-wider hover:opacity-90 transition-all duration-300 shadow-xl shadow-brand-volt/10 active:scale-[0.99] cursor-pointer"
               >
-                <span>KLAIM FREE TRIAL 24 JAM ➔</span>
+                <span>KLAIM FREE TRIAL SEKARANG ➔</span>
               </Link>
 
               <Link

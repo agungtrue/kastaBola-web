@@ -21,6 +21,7 @@ import { TeamLineupTab } from "@/features/teams/components/TeamLineupTab";
 import { TeamRosterTab } from "@/features/teams/components/TeamRosterTab";
 import { TeamStatsTab } from "@/features/teams/components/TeamStatsTab";
 import { TeamProfileSettingsTab } from "@/features/teams/components/TeamProfileSettingsTab";
+import { TeamMatchHistoryTab } from "@/features/teams/components/TeamMatchHistoryTab";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
 
 export default function TeamPublicClient() {
@@ -255,6 +256,10 @@ export default function TeamPublicClient() {
   const tabs: { id: TeamDetailTabId; label: string }[] = [
     { id: "lineup", label: "FORMASI" },
     { id: "roster", label: `DAFTAR PEMAIN (${players.length})` },
+    {
+      id: "matches",
+      label: `RIWAYAT LAGA (${statsSummary?.totalMatches ?? 0})`,
+    },
     { id: "stats", label: "STATISTIK" },
     { id: "settings", label: "PROFIL & KONTAK TIM" },
   ];
@@ -336,6 +341,16 @@ export default function TeamPublicClient() {
               teamId={teamData.team.id}
               players={players}
               isOwner={isOwner}
+            />
+          )}
+
+          {activeTab === "matches" && (
+            <TeamMatchHistoryTab
+              slug={teamData.team.publicSlug}
+              teamName={teamData.team.name}
+              teamShortCode={teamData.team.shortCode || ''}
+              teamLogoUrl={resolvedLogoUrl}
+              statsSummary={statsSummary}
             />
           )}
 
