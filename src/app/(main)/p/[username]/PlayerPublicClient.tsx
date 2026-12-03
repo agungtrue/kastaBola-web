@@ -243,10 +243,6 @@ export default function PlayerPublicClient() {
       {
         onSuccess: (updated) => {
           toast.success("PROFIL PEMAIN DIPERBARUI!");
-          if (updated?.nickname && updated.nickname !== slug) {
-            // setUser({ fullName: updated.fullName, nickname: updated.nickname })
-            router.replace(`/p/${encodeURIComponent(updated.nickname)}`);
-          }
         },
         onError: (err: any) => {
           const msg =

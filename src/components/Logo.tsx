@@ -9,7 +9,7 @@ interface LogoProps {
 export default function LogoAlternative({ className = '', size = 48 }: LogoProps) {
   return (
     <Image
-      src="/kb_logo.jpeg"
+      src="/kb_logo.png"
       alt="KastaBola Logo"
       width={size}
       height={size}

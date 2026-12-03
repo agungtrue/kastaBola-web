@@ -10,6 +10,11 @@ import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 
 export const TEAMS_QUERY_KEY = ["teams"];
 export const TEAM_DETAIL_KEY = (slug: string) => ["team", slug];
+export const TEAM_MATCHES_KEY = (
+  slug: string,
+  result: string,
+  page: number,
+) => ["team-matches", slug, result, page];
 
 export const useTeams = () => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -95,3 +100,16 @@ export function useUpdateTeamMutation(currentSlug?: string) {
     },
   });
 }
+
+export const useTeamMatches = (
+  slug: string,
+  result: "ALL" | "WIN" | "DRAW" | "LOSS" = "ALL",
+  page = 1,
+  limit = 10,
+) => {
+  return useQuery({
+    queryKey: TEAM_MATCHES_KEY(slug, result, page),
+    queryFn: () => teamsApi.getTeamMatches(slug, { result, page, limit }),
+    enabled: !!slug,
+  });
+};

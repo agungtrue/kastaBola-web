@@ -1,0 +1,601 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import {
+  Calendar,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Clock,
+  MapPin,
+  Shield,
+  Swords,
+  Trophy,
+  BadgeCheck,
+} from "lucide-react";
+import { useTeamMatches } from "../hooks/useTeams";
+import {
+  MatchOutcomeFilter,
+  TeamMatchHistoryItem,
+} from "../types/team-detail.types";
+
+interface TeamMatchHistoryTabProps {
+  slug: string;
+  teamName: string;
+  teamShortCode: string;
+  teamLogoUrl?: string | null;
+  statsSummary?: {
+    totalMatches: number;
+    wins: number;
+    draws: number;
+    losses: number;
+  };
+}
+
+const FILTER_OPTIONS: { id: MatchOutcomeFilter; label: string }[] = [
+  { id: "ALL", label: "SEMUA" },
+  { id: "WIN", label: "MENANG (W)" },
+  { id: "DRAW", label: "SERI (D)" },
+  { id: "LOSS", label: "KALAH (L)" },
+];
+
+function formatMatchDate(dateStr: string) {
+  try {
+    return new Intl.DateTimeFormat("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }).format(new Date(dateStr));
+  } catch {
+    return "-";
+  }
+}
+
+export function TeamMatchHistoryTab({
+  slug,
+  teamName,
+  teamShortCode,
+  teamLogoUrl,
+  statsSummary,
+}: TeamMatchHistoryTabProps) {
+  const [resultFilter, setResultFilter] = useState<MatchOutcomeFilter>("ALL");
+  const [page, setPage] = useState(1);
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+
+  const { data, isLoading, isError, refetch } = useTeamMatches(
+    slug,
+    resultFilter,
+    page,
+    8,
+  );
+
+  const matches = data?.items ?? [];
+  const meta = data?.meta;
+
+  const handleChangeFilter = (next: MatchOutcomeFilter) => {
+    setResultFilter(next);
+    setPage(1);
+  };
+
+  const toggleExpand = (matchId: string) => {
+    setExpandedIds((prev) => ({ ...prev, [matchId]: !prev[matchId] }));
+  };
+
+  function getEventBadge(ev: TeamMatchHistoryItem["teamEvents"][number]) {
+    const isRed =
+      ev.type === "RED_CARD" ||
+      ev.cardType === "RED" ||
+      ev.cardType === "SECOND_YELLOW";
+    const isYellow = ev.type === "YELLOW_CARD" || ev.cardType === "YELLOW";
+    const isOwnGoal = ev.type === "OWN_GOAL";
+    const isPenalty = ev.type === "PENALTY_GOAL";
+
+    if (isRed) {
+      return {
+        label: "RED CARD",
+        cls: "bg-red-500/15 text-red-500 border-red-500/30",
+      };
+    }
+    if (isYellow) {
+      return {
+        label: "YELLOW CARD",
+        cls: "bg-yellow-500/15 text-yellow-500 border-yellow-500/30",
+      };
+    }
+    if (isOwnGoal) {
+      return {
+        label: "OWN GOAL",
+        cls: "bg-red-500/10 text-red-400 border-red-500/25",
+      };
+    }
+    if (isPenalty) {
+      return {
+        label: "PENALTY",
+        cls: "bg-brand-gold/15 text-brand-gold border-brand-gold/30",
+      };
+    }
+    return {
+      label: "GOAL",
+      cls: "bg-brand-volt/15 text-brand-volt border-brand-volt/30",
+    };
+  }
+
+  return (
+    <div className="bg-card border border-border-main rounded-3xl p-6 shadow-xl space-y-6 animate-fade-in">
+      {/* HEADER & FILTER BAR */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-border-main pb-5">
+        <div>
+          <h2 className="text-lg font-black text-foreground uppercase tracking-wider">
+            RIWAYAT PERTANDINGAN
+          </h2>
+          <p className="text-xs text-brand-muted font-mono mt-0.5">
+            Rekam jejak resmi pertandingan, skor akhir, dan pencetak gol{" "}
+            {teamName}.
+          </p>
+        </div>
+
+        {/* FILTER CHIPS */}
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+          {FILTER_OPTIONS.map((opt) => {
+            const active = resultFilter === opt.id;
+            const count =
+              opt.id === "ALL"
+                ? statsSummary?.totalMatches
+                : opt.id === "WIN"
+                  ? statsSummary?.wins
+                  : opt.id === "DRAW"
+                    ? statsSummary?.draws
+                    : statsSummary?.losses;
+
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => handleChangeFilter(opt.id)}
+                className={`px-3 py-1.5 rounded-xl font-bold border transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  active
+                    ? "bg-btn-volt-bg text-btn-volt-text border-brand-volt"
+                    : "bg-subcard text-brand-muted border-border-main hover:text-foreground"
+                }`}
+              >
+                <span>{opt.label}</span>
+                {typeof count === "number" && (
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+                      active
+                        ? "bg-black/15 text-btn-volt-text"
+                        : "bg-card text-foreground"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* LOADING STATE */}
+      {isLoading ? (
+        <div className="space-y-3">
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className="h-28 bg-subcard border border-border-main rounded-2xl animate-pulse"
+            />
+          ))}
+        </div>
+      ) : isError ? (
+        <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-6 text-center font-mono text-xs space-y-3">
+          <p className="text-red-500 dark:text-red-400 font-bold">
+            Gagal memuat riwayat pertandingan tim.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="px-4 py-2 rounded-xl bg-subcard border border-border-main text-foreground font-bold hover:border-brand-volt transition-colors cursor-pointer"
+          >
+            Coba Lagi
+          </button>
+        </div>
+      ) : matches.length === 0 ? (
+        <div className="bg-subcard border border-border-main rounded-2xl p-10 text-center font-mono text-xs text-brand-muted space-y-2.5">
+          <div className="w-12 h-12 rounded-2xl bg-card border border-border-main flex items-center justify-center mx-auto text-brand-muted">
+            <Swords className="w-6 h-6" />
+          </div>
+          <p className="font-bold text-foreground uppercase text-sm">
+            BELUM ADA RIWAYAT PERTANDINGAN
+          </p>
+          <p className="text-[11px] text-brand-muted max-w-md mx-auto">
+            {resultFilter === "ALL"
+              ? "Pertandingan yang sudah dimainkan pada event atau sparring KastaBola akan otomatis tercatat di sini."
+              : "Tidak ada pertandingan dengan filter hasil tersebut."}
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3.5">
+          {matches.map((match: TeamMatchHistoryItem) => {
+            const outcomeBadge =
+              match.outcome === "WIN"
+                ? {
+                    label: "W • MENANG",
+                    cls: "bg-emerald-500/10 text-emerald-500 border-emerald-500/30",
+                  }
+                : match.outcome === "LOSS"
+                  ? {
+                      label: "L • KALAH",
+                      cls: "bg-red-500/10 text-red-500 dark:text-red-400 border-red-500/30",
+                    }
+                  : match.outcome === "DRAW"
+                    ? {
+                        label: "D • SERI",
+                        cls: "bg-brand-gold/10 text-brand-gold border-brand-gold/30",
+                      }
+                    : match.outcome === "LIVE"
+                      ? {
+                          label: "LIVE",
+                          cls: "bg-brand-volt/15 text-brand-volt border-brand-volt/40 animate-pulse",
+                        }
+                      : {
+                          label: "JADWAL",
+                          cls: "bg-card text-brand-muted border-border-main",
+                        };
+
+            const goalEvents = match.teamEvents.filter(
+              (ev) =>
+                ev.type === "GOAL" ||
+                ev.type === "PENALTY_GOAL" ||
+                ev.type === "OWN_GOAL",
+            );
+
+            const isExpanded = Boolean(expandedIds[match.id]);
+
+            // Ringkasan default: hanya gol milik tim kita
+            const myGoalEvents = match.teamEvents.filter(
+              (ev) =>
+                (ev.isMyTeam ?? true) &&
+                (ev.type === "GOAL" ||
+                  ev.type === "PENALTY_GOAL" ||
+                  ev.type === "OWN_GOAL"),
+            );
+
+            // Semua event terurut berdasarkan menit untuk panel detail
+            const allSortedEvents = [...match.teamEvents].sort(
+              (a, b) => a.minute - b.minute,
+            );
+
+            return (
+              <div
+                key={match.id}
+                className="bg-subcard border border-border-main hover:border-brand-volt/40 rounded-2xl p-4 sm:p-5 transition-all space-y-4"
+              >
+                {/* TOP META: EVENT / ROUND / TANGGAL / OUTCOME */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-main/60 pb-3 font-mono text-[10px] sm:text-[11px]">
+                  <div className="flex flex-wrap items-center gap-2 text-brand-muted">
+                    {match.event?.slug ? (
+                      <Link
+                        href={`/e/${match.event.slug}`}
+                        className="inline-flex items-center gap-1 text-brand-volt font-bold hover:underline"
+                      >
+                        {/* <Trophy className="w-3 h-3" /> */}
+                        <span>{match.event.title}</span>
+                      </Link>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-foreground font-bold uppercase">
+                        {/* <Swords className="w-3 h-3 text-brand-gold" /> */}
+                        <span>{match.mode}</span>
+                      </span>
+                    )}
+
+                    <span>•</span>
+                    <span className="uppercase font-bold text-foreground/80">
+                      {match.roundLabel}
+                    </span>
+
+                    <span className="hidden sm:inline">•</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="w-3 h-3" />
+                      {formatMatchDate(match.playedAt)}
+                    </span>
+
+                    {match.kickoffTime && (
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        {match.kickoffTime}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {match.isVerifiedStats && (
+                      <span
+                        title="Statistik Terverifikasi Official"
+                        className="inline-flex items-center gap-1 text-brand-volt text-[10px] font-bold"
+                      >
+                        <BadgeCheck className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">VERIFIED</span>
+                      </span>
+                    )}
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full font-black text-[10px] border ${outcomeBadge.cls}`}
+                    >
+                      {outcomeBadge.label}
+                    </span>
+                  </div>
+                </div>
+
+                {/* SCOREBOARD ROW */}
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
+                  {/* TIM KITA */}
+                  <div className="flex items-center justify-end gap-2.5 sm:gap-3 min-w-0 text-right">
+                    <div className="min-w-0">
+                      <p className="font-black text-xs sm:text-base uppercase text-foreground truncate">
+                        {teamName}
+                      </p>
+                      <span className="font-mono text-[10px] text-brand-muted uppercase">
+                        {match.isHome ? "HOME" : "AWAY"} ({teamShortCode})
+                      </span>
+                    </div>
+
+                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-card border border-brand-volt/40 flex items-center justify-center font-mono font-black text-xs text-brand-volt overflow-hidden shrink-0">
+                      {teamLogoUrl ? (
+                        <img
+                          src={teamLogoUrl}
+                          alt={teamName}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        teamShortCode
+                      )}
+                    </div>
+                  </div>
+
+                  {/* SKOR TENGAH */}
+                  <div className="px-3.5 sm:px-5 py-2 rounded-2xl bg-card border border-border-main text-center min-w-[92px] sm:min-w-[116px]">
+                    {match.status === "SCHEDULED" ? (
+                      <span className="font-mono font-black text-xs sm:text-sm text-brand-gold">
+                        VS
+                      </span>
+                    ) : (
+                      <>
+                        <div className="font-mono font-black text-lg sm:text-2xl tracking-wider tabular-nums text-foreground">
+                          <span>{match.myScore}</span>
+                          <span className="text-brand-muted mx-1.5">-</span>
+                          <span>{match.opponentScore}</span>
+                        </div>
+                        {match.myPenaltyScore !== null &&
+                          match.opponentPenaltyScore !== null && (
+                            <div className="font-mono text-[10px] text-brand-gold font-bold">
+                              PEN ({match.myPenaltyScore} -{" "}
+                              {match.opponentPenaltyScore})
+                            </div>
+                          )}
+                      </>
+                    )}
+                  </div>
+
+                  {/* TIM LAWAN */}
+                  <div className="flex items-center justify-start gap-2.5 sm:gap-3 min-w-0 text-left">
+                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-card border border-border-main flex items-center justify-center font-mono font-black text-xs text-foreground overflow-hidden shrink-0">
+                      {match.opponent.logoUrl ? (
+                        <img
+                          src={match.opponent.logoUrl}
+                          alt={match.opponent.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Shield className="w-4 h-4 text-brand-muted" />
+                      )}
+                    </div>
+
+                    <div className="min-w-0">
+                      {match.opponent.publicSlug ? (
+                        <Link
+                          href={`/t/${match.opponent.publicSlug}`}
+                          className="font-black text-xs sm:text-base uppercase text-foreground hover:text-brand-volt transition-colors truncate block"
+                        >
+                          {match.opponent.name}
+                        </Link>
+                      ) : (
+                        <p className="font-black text-xs sm:text-base uppercase text-foreground truncate">
+                          {match.opponent.name}
+                        </p>
+                      )}
+                      <span className="font-mono text-[10px] text-brand-muted uppercase">
+                        {match.isHome ? "AWAY" : "HOME"} (
+                        {match.opponent.shortCode})
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* FOOTER: VENUE & PENCETAK GOL TIM */}
+                {(match.venueName ||
+                  myGoalEvents.length > 0 ||
+                  allSortedEvents.length > 0) && (
+                  <div className="pt-2.5 border-t border-border-main/60 space-y-3 font-mono text-[11px] text-brand-muted">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      {/* VENUE */}
+                      {match.venueName ? (
+                        <div className="inline-flex items-center gap-1.5 truncate">
+                          <MapPin className="w-3.5 h-3.5 text-brand-gold shrink-0" />
+                          <span className="truncate">
+                            {match.venueName} ({match.pitchName})
+                          </span>
+                        </div>
+                      ) : (
+                        <div />
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+                        {/* RINGKASAN GOAL SAAT COLLAPSED */}
+                        {!isExpanded && myGoalEvents.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {myGoalEvents.map((g) => (
+                              <span
+                                key={g.id}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-card border border-border-main text-foreground text-[10px]"
+                              >
+                                <span className="text-brand-volt text-[10px] font-bold">
+                                  GOAL
+                                </span>
+                                <span className="font-bold">
+                                  {g.scorerName || "Gol"}
+                                </span>
+                                <span className="text-brand-muted">
+                                  {g.minute}&apos;
+                                </span>
+                                {g.type === "OWN_GOAL" && (
+                                  <span className="text-red-400 font-bold">
+                                    (OG)
+                                  </span>
+                                )}
+                                {g.type === "PENALTY_GOAL" && (
+                                  <span className="text-brand-gold font-bold">
+                                    (P)
+                                  </span>
+                                )}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* TOMBOL LIHAT DETAIL (MUNCUL JIKA ADA EVENT) */}
+                        {allSortedEvents.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => toggleExpand(match.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-card border border-border-main hover:border-brand-volt/50 text-foreground text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer shrink-0"
+                          >
+                            <span>
+                              {isExpanded
+                                ? "Tutup Detail"
+                                : `Lihat Detail (${allSortedEvents.length})`}
+                            </span>
+                            {isExpanded ? (
+                              <ChevronUp className="w-3.5 h-3.5 text-brand-volt" />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5 text-brand-volt" />
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* EXPANDED PANEL: SEMUA EVENT LAGA (GOAL, ASSIST, KARTU, DLL) */}
+                    {isExpanded && allSortedEvents.length > 0 && (
+                      <div className="bg-card/80 border border-border-main rounded-xl p-3 sm:p-4 space-y-2 animate-fade-in">
+                        <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-brand-muted pb-1.5 border-b border-border-main/60">
+                          <span>TIMELINE KEJADIAN LAGA</span>
+                          <span>{allSortedEvents.length} EVENT</span>
+                        </div>
+
+                        <div className="divide-y divide-border-main/40">
+                          {allSortedEvents.map((ev) => {
+                            const badge = getEventBadge(ev);
+                            const playerName =
+                              ev.scorerName || ev.targetName || "Pemain";
+                            const isOpponentEvent = ev.isMyTeam === false;
+
+                            const eventTeamName = isOpponentEvent
+                              ? match.opponent.name
+                              : teamName;
+                            const eventTeamLogo = isOpponentEvent
+                              ? match.opponent.logoUrl
+                              : teamLogoUrl;
+
+                            return (
+                              <div
+                                key={ev.id}
+                                className="py-2 first:pt-1 last:pb-1 flex items-center justify-between gap-2 text-[11px]"
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="w-8 text-right font-black text-foreground tabular-nums shrink-0">
+                                    {ev.minute}&apos;
+                                  </span>
+
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded text-[9px] font-black border shrink-0 ${badge.cls}`}
+                                  >
+                                    {badge.label}
+                                  </span>
+
+                                  <span className="font-bold text-foreground truncate">
+                                    {playerName}
+                                  </span>
+
+                                  {ev.assistName && (
+                                    <span className="text-brand-muted text-[10px] truncate">
+                                      (Assist: {ev.assistName})
+                                    </span>
+                                  )}
+                                </div>
+
+                                {/* AVATAR LOGO TIM (PENGGANTI SHORT CODE) */}
+                                <div
+                                  title={eventTeamName}
+                                  className={`w-6 h-6 rounded-full flex items-center justify-center overflow-hidden shrink-0 border ${
+                                    isOpponentEvent
+                                      ? "bg-subcard border-border-main text-brand-muted"
+                                      : "bg-card border-brand-volt/50 text-brand-volt ring-1 ring-brand-volt/20"
+                                  }`}
+                                >
+                                  {eventTeamLogo ? (
+                                    <img
+                                      src={eventTeamLogo}
+                                      alt={eventTeamName}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <Shield className="w-3 h-3" />
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* PAGINATION */}
+      {meta && meta.totalPages > 1 && (
+        <div className="flex items-center justify-between pt-4 border-t border-border-main font-mono text-xs">
+          <span className="text-brand-muted">
+            Halaman <strong className="text-foreground">{meta.page}</strong>{" "}
+            dari <strong className="text-foreground">{meta.totalPages}</strong>{" "}
+            ({meta.totalItems} laga)
+          </span>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={meta.page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="p-2 rounded-xl bg-subcard border border-border-main text-foreground hover:border-brand-volt disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              disabled={!meta.hasNextPage}
+              onClick={() => setPage((p) => p + 1)}
+              className="p-2 rounded-xl bg-subcard border border-border-main text-foreground hover:border-brand-volt disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

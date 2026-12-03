@@ -169,6 +169,14 @@ export default function Footer() {
                   Kebijakan Privasi
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/about"
+                  className="hover:text-brand-volt transition-colors inline-flex items-center gap-1.5"
+                >
+                  Tentang Kami
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
@@ -178,7 +186,7 @@ export default function Footer() {
       <div className="bg-card/50 border-t border-border-main/80 py-4 font-mono text-xs">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-brand-muted text-center sm:text-left">
           <div>
-            © 2026{" "}
+            &copy; {new Date().getFullYear()}{" "}
             <span className="font-bold text-foreground">Kastabola.id</span>. All
             Rights Reserved.
           </div>

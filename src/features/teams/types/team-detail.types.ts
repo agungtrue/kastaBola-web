@@ -1,8 +1,64 @@
 export type PlayerPosition = "GK" | "DF" | "MF" | "FW";
 
-export type TeamDetailTabId = "lineup" | "roster" | "stats" | "settings";
+export type TeamDetailTabId = "lineup" | "roster" | "matches" | "stats" | "settings";
+
+export type MatchOutcomeFilter = "ALL" | "WIN" | "DRAW" | "LOSS";
 
 export type MatchFormResult = "W" | "D" | "L";
+
+export interface TeamMatchTimelineItem {
+  id: string;
+  minute: number;
+  teamSide?: "HOME" | "AWAY" | string;
+  isMyTeam?: boolean;
+  type: "GOAL" | "OWN_GOAL" | "PENALTY_GOAL" | "YELLOW_CARD" | "RED_CARD" | string;
+  cardType?: string | null;
+  scorerName?: string | null;
+  assistName?: string | null;
+  targetName?: string | null;
+}
+
+export interface TeamMatchHistoryItem {
+  id: string;
+  mode: string;
+  status: "DRAFT" | "SCHEDULED" | "LIVE" | "FINISHED" | "CANCELLED" | string;
+  roundLabel: string;
+  kickoffTime: string;
+  venueName?: string | null;
+  pitchName: string;
+  playedAt: string;
+  isVerifiedStats: boolean;
+  isHome: boolean;
+  outcome: "WIN" | "DRAW" | "LOSS" | "UPCOMING" | "LIVE";
+  myScore: number;
+  opponentScore: number;
+  myPenaltyScore?: number | null;
+  opponentPenaltyScore?: number | null;
+  opponent: {
+    id: string | null;
+    name: string;
+    shortCode: string;
+    logoUrl?: string | null;
+    publicSlug?: string | null;
+  };
+  event?: {
+    id: string;
+    title: string;
+    slug?: string | null;
+  } | null;
+  teamEvents: TeamMatchTimelineItem[];
+}
+
+export interface TeamMatchHistoryResponse {
+  items: TeamMatchHistoryItem[];
+  meta: {
+    page: number;
+    limit: number;
+    totalItems: number;
+    totalPages: number;
+    hasNextPage: boolean;
+  };
+}
 
 export interface DisplayPlayer {
   id: string;
@@ -16,7 +72,7 @@ export interface DisplayPlayer {
   dominantFoot?: string;
   role?: "CAPTAIN" | "PLAYER";
   isCaptain: boolean;
-  goalsCount: number;
+  goalsCount: number
   assistsCount: number;
   cleanSheetsCount: number;
   goalsConcededCount: number;

@@ -150,7 +150,7 @@ export default function Home() {
                   className="w-full sm:w-auto bg-card border border-border-main hover:border-brand-volt/50 text-foreground font-bold text-xs sm:text-sm px-8 py-4 rounded-2xl uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2"
                 >
                   <PlusCircle className="w-4 h-4 text-brand-volt" />
-                  <span>Buat Event / EO Hub</span>
+                  <span>Buat Event / EO</span>
                 </Link>
               </div>
             </FadeIn>

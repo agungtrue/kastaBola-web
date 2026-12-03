@@ -1,9 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAddPlayer } from '../hooks/useTeams';
 import { teamsApi } from '../api/teamsApi';
-import { UserPlus, X, Loader2, AlertCircle, Search, CheckCircle2, ShieldAlert } from 'lucide-react';
+import {
+  UserPlus,
+  X,
+  Loader2,
+  AlertCircle,
+  Search,
+  CheckCircle2,
+  ShieldAlert,
+  UserCheck,
+} from 'lucide-react';
 
 interface AddPlayerDialogProps {
   teamId: string;
@@ -12,11 +21,11 @@ interface AddPlayerDialogProps {
 interface FoundPlayer {
   id: string;
   fullName: string;
-  nickname?: string;
-  email: string;
-  phone?: string;
-  avatarUrl?: string;
-  preferredPosition?: string;
+  nickname?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  avatarUrl?: string | null;
+  preferredPosition?: string | null;
   activeTeamsCount: number;
   canJoinTeam: boolean;
 }
@@ -25,11 +34,13 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
   const [isOpen, setIsOpen] = useState(false);
   const addPlayerMutation = useAddPlayer(teamId);
 
-  // Search State
+  // Search & Autocomplete State
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
-  const [foundPlayer, setFoundPlayer] = useState<FoundPlayer | null>(null);
+  const [searchResults, setSearchResults] = useState<FoundPlayer[]>([]);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [selectedPlayer, setSelectedPlayer] = useState<FoundPlayer | null>(null);
 
   // Form State
   const [form, setForm] = useState({
@@ -42,40 +53,96 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
     setIsOpen(false);
     setSearchQuery('');
     setSearchError('');
-    setFoundPlayer(null);
+    setSearchResults([]);
+    setHasSearched(false);
+    setSelectedPlayer(null);
     setForm({ jerseyNumber: 10, position: 'MF', role: 'PLAYER' });
   };
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchQuery.trim()) return;
+  // Debounced Autocomplete Search (350ms)
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
 
-    setIsSearching(true);
-    setSearchError('');
-    setFoundPlayer(null);
+    if (!isOpen || selectedPlayer) return;
 
-    try {
-      const data = await teamsApi.searchPlayer(searchQuery.trim());
-      setFoundPlayer(data);
-      if (data.preferredPosition) {
-        setForm((prev) => ({ ...prev, position: data.preferredPosition || 'MF' }));
-      }
-    } catch (err: any) {
-      setSearchError(
-        err?.response?.data?.errors || 'Akun pemain tidak ditemukan. Pastikan pemain sudah terdaftar di Kastabola.'
-      );
-    } finally {
-      setIsSearching(false);
+    if (trimmed.length < 3) {
+      setSearchResults([]);
+      setSearchError('');
+      setHasSearched(false);
+      return;
     }
+
+    let isCancelled = false;
+    const timer = setTimeout(async () => {
+      setIsSearching(true);
+      setSearchError('');
+
+      try {
+        const res = await teamsApi.searchPlayer(trimmed);
+        if (isCancelled) return;
+
+        // Antisipasi jika backend mengembalikan array langsung atau terbungkus { data: [...] }
+        const list: FoundPlayer[] = Array.isArray(res)
+          ? res
+          : Array.isArray((res as any)?.data)
+          ? (res as any).data
+          : res
+          ? [res]
+          : [];
+
+        setSearchResults(list);
+        setHasSearched(true);
+      } catch (err: any) {
+        if (isCancelled) return;
+        setSearchResults([]);
+        setHasSearched(true);
+        setSearchError(
+          err?.response?.data?.message ||
+            err?.response?.data?.errors ||
+            'Gagal mencari akun pemain.'
+        );
+      } finally {
+        if (!isCancelled) setIsSearching(false);
+      }
+    }, 350);
+
+    return () => {
+      isCancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchQuery, isOpen, selectedPlayer]);
+
+  const handleSelectPlayer = (player: FoundPlayer) => {
+    setSelectedPlayer(player);
+    setSearchResults([]);
+    setHasSearched(false);
+    setSearchError('');
+    if (player.preferredPosition) {
+      setForm((prev) => ({
+        ...prev,
+        position: player.preferredPosition || 'MF',
+      }));
+    }
+  };
+
+  const handleResetSelection = () => {
+    setSelectedPlayer(null);
+    setSearchResults([]);
+    setHasSearched(false);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!foundPlayer || !foundPlayer.canJoinTeam) return;
+    if (!selectedPlayer || !selectedPlayer.canJoinTeam) return;
+
+    // PENTING: Jangan kirim selectedPlayer.email/phone karena sudah di-masking (ag***@...).
+    // Kirim nickname asli atau id/query mentah jika user mengetik email/no HP lengkap.
+    const validIdentifier =
+      selectedPlayer.nickname || searchQuery.trim() || selectedPlayer.id;
 
     addPlayerMutation.mutate(
       {
-        identifier: searchQuery.trim(),
+        identifier: validIdentifier,
         jerseyNumber: Number(form.jerseyNumber),
         position: form.position,
         isCaptain: form.role === 'CAPTAIN',
@@ -87,7 +154,6 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
       }
     );
   };
-  // console.log({ addPlayerMutation })
 
   return (
     <>
@@ -101,7 +167,7 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
 
       {isOpen && (
         <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-card border border-border-main rounded-3xl w-full max-w-md p-6 relative text-foreground space-y-5 shadow-2xl font-sans">
+          <div className="bg-card border border-border-main rounded-3xl w-full max-w-md p-6 relative text-foreground space-y-5 shadow-2xl font-sans max-h-[90vh] overflow-y-auto">
             {/* CLOSE BUTTON */}
             <button
               onClick={handleClose}
@@ -111,7 +177,7 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
             </button>
 
             {/* HEADER */}
-            <div className="font-mono">
+            <div className="font-mono pr-8">
               <span className="text-brand-gold text-[10px] font-bold uppercase tracking-widest bg-brand-gold/10 px-3 py-1 rounded-full border border-brand-gold/20">
                 Tambahkan Pemain
               </span>
@@ -119,33 +185,133 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
                 CARI & UNDANG PEMAIN
               </h2>
               <p className="text-xs text-brand-muted mt-1">
-                Pemain harus sudah memiliki akun terdaftar di Kastabola.
+                Cari lewat <span className="text-foreground font-bold">@nickname</span> (min. 3 huruf), atau masukkan email / nomor WA lengkap.
               </p>
             </div>
 
-            {/* TAHAP 1: FORM SEARCH PLAYER */}
-            <form onSubmit={handleSearch} className="space-y-3 font-mono text-xs">
-              <label className="text-xs font-bold text-brand-gold uppercase tracking-wider block">
-                1. Cari Akun Pemain (Email / No. HP)
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  required
-                  placeholder="pemain@kastabola.com / 0812..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-subcard border border-border-main rounded-xl px-3.5 py-3 text-foreground placeholder-brand-muted/70 focus:outline-none focus:border-brand-volt transition-colors"
-                />
-                <button
-                  type="submit"
-                  disabled={isSearching}
-                  className="bg-btn-volt-bg text-btn-volt-text font-black px-4 py-3 rounded-xl uppercase tracking-wider hover:opacity-90 transition-opacity flex items-center gap-1.5 shrink-0 disabled:opacity-50 cursor-pointer"
-                >
-                  {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4 stroke-[3]" />}
-                </button>
+            {/* TAHAP 1: INPUT SEARCH AUTOCOMPLETE */}
+            {!selectedPlayer && (
+              <div className="space-y-3 font-mono text-xs relative">
+                <label className="text-xs font-bold text-brand-gold uppercase tracking-wider block">
+                  1. Cari Akun Pemain
+                </label>
+
+                <div className="relative">
+                  <Search className="w-4 h-4 text-brand-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    autoFocus
+                    placeholder="Ketik @nickname, email, atau 0812..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full bg-subcard border border-border-main rounded-xl pl-10 pr-10 py-3 text-foreground placeholder-brand-muted/70 focus:outline-none focus:border-brand-volt transition-colors"
+                  />
+                  {isSearching ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-brand-volt absolute right-3.5 top-1/2 -translate-y-1/2" />
+                  ) : searchQuery ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setSearchResults([]);
+                        setHasSearched(false);
+                      }}
+                      className="text-brand-muted hover:text-foreground absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  ) : null}
+                </div>
+
+                {/* HINT MINIMAL KARAKTER */}
+                {searchQuery.trim().length > 0 && searchQuery.trim().length < 3 && (
+                  <p className="text-[11px] text-brand-muted">
+                    Ketik minimal 3 karakter untuk mulai mencari...
+                  </p>
+                )}
+
+                {/* AUTOCOMPLETE CANDIDATE LIST */}
+                {searchResults.length > 0 && (
+                  <div className="bg-subcard border border-border-main rounded-2xl divide-y divide-border-main overflow-hidden max-h-64 overflow-y-auto shadow-lg">
+                    {searchResults.map((player) => (
+                      <button
+                        key={player.id}
+                        type="button"
+                        disabled={!player.canJoinTeam}
+                        onClick={() => handleSelectPlayer(player)}
+                        className="w-full p-3.5 text-left flex items-center justify-between gap-3 hover:bg-card/80 transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer group"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-full bg-card border border-border-main flex items-center justify-center font-bold text-brand-volt overflow-hidden shrink-0">
+                            {player.avatarUrl ? (
+                              <img
+                                src={player.avatarUrl}
+                                alt={player.fullName}
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              (player.nickname || player.fullName)
+                                .charAt(0)
+                                .toUpperCase()
+                            )}
+                          </div>
+
+                          <div className="min-w-0">
+                            <div className="font-sans font-bold text-sm text-foreground truncate flex items-center gap-1.5">
+                              <span>
+                                {player.nickname
+                                  ? `@${player.nickname}`
+                                  : player.fullName}
+                              </span>
+                              {player.preferredPosition && (
+                                <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-brand-volt/10 text-brand-volt border border-brand-volt/20">
+                                  {player.preferredPosition}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="text-[11px] text-brand-muted truncate">
+                              {player.nickname ? player.fullName : null}
+                              {(player.email || player.phone) && (
+                                <span className="opacity-80">
+                                  {player.nickname ? ' • ' : ''}
+                                  {player.email || player.phone}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="shrink-0 text-right">
+                          {player.canJoinTeam ? (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg bg-brand-volt/10 text-brand-volt border border-brand-volt/30 group-hover:bg-btn-volt-bg group-hover:text-btn-volt-text transition-colors">
+                              Pilih ({player.activeTeamsCount}/3)
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-bold text-red-500 dark:text-red-400 bg-red-500/10 px-2 py-1 rounded border border-red-500/20">
+                              FULL 3/3
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* EMPTY STATE SETELAH SEARCH */}
+                {!isSearching && hasSearched && searchResults.length === 0 && !searchError && (
+                  <div className="bg-subcard/60 border border-border-main rounded-2xl p-4 text-center space-y-1">
+                    <p className="text-xs font-bold text-foreground">
+                      Pemain tidak ditemukan
+                    </p>
+                    <p className="text-[11px] text-brand-muted">
+                      Coba cek ejaan nickname, atau masukkan alamat email / nomor WA lengkap pemain.
+                    </p>
+                  </div>
+                )}
               </div>
-            </form>
+            )}
 
             {/* SEARCH ERROR ALERT */}
             {searchError && (
@@ -160,56 +326,86 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
               <div className="bg-red-500/10 border border-red-500/30 text-red-500 dark:text-red-400 p-3.5 rounded-2xl text-xs font-mono flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
-                  {(addPlayerMutation.error as any)?.response?.data?.errors || (addPlayerMutation.error as any)?.response?.data?.message ||
+                  {(addPlayerMutation.error as any)?.response?.data?.errors ||
+                    (addPlayerMutation.error as any)?.response?.data?.message ||
                     'Gagal menambahkan pemain.'}
                 </span>
               </div>
             )}
 
-            {/* TAHAP 2: PLAYER PREVIEW & ROSTER FORM */}
-            {foundPlayer && (
-              <form onSubmit={handleSubmit} className="space-y-5 animate-fade-in border-t border-border-main pt-4">
-                {/* PREVIEW CARD PEMAIN TERDAPAT */}
-                <div className="bg-subcard border border-border-main rounded-2xl p-4 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-card border border-border-main flex items-center justify-center font-mono font-bold text-brand-volt overflow-hidden">
-                      {foundPlayer.avatarUrl ? (
-                        <img src={foundPlayer.avatarUrl} alt={foundPlayer.fullName} className="w-full h-full object-cover" />
+            {/* TAHAP 2: SELECTED PLAYER PREVIEW & ROSTER FORM */}
+            {selectedPlayer && (
+              <form
+                onSubmit={handleSubmit}
+                className="space-y-5 animate-fade-in border-t border-border-main pt-4"
+              >
+                <div className="flex items-center justify-between font-mono">
+                  <span className="text-xs font-bold text-brand-gold uppercase tracking-wider flex items-center gap-1.5">
+                    <UserCheck className="w-4 h-4" />
+                    <span>Pemain Terpilih</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleResetSelection}
+                    className="text-[11px] text-brand-muted hover:text-brand-volt underline cursor-pointer"
+                  >
+                    Ganti Pemain
+                  </button>
+                </div>
+
+                {/* PREVIEW CARD PEMAIN */}
+                <div className="bg-subcard border border-brand-volt/30 rounded-2xl p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-12 h-12 rounded-full bg-card border border-border-main flex items-center justify-center font-mono font-bold text-brand-volt overflow-hidden shrink-0">
+                      {selectedPlayer.avatarUrl ? (
+                        <img
+                          src={selectedPlayer.avatarUrl}
+                          alt={selectedPlayer.fullName}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
                       ) : (
-                        foundPlayer.fullName.charAt(0).toUpperCase()
+                        (selectedPlayer.nickname || selectedPlayer.fullName)
+                          .charAt(0)
+                          .toUpperCase()
                       )}
                     </div>
-                    <div>
-                      <div className="font-bold text-sm text-foreground flex items-center gap-1.5">
-                        {foundPlayer.fullName}
-                        {foundPlayer.nickname && <span className="text-brand-muted text-xs font-normal">({foundPlayer.nickname})</span>}
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-foreground truncate flex items-center gap-1.5">
+                        <span>{selectedPlayer.fullName}</span>
+                        {selectedPlayer.nickname && (
+                          <span className="text-brand-volt text-xs font-mono font-normal">
+                            @{selectedPlayer.nickname}
+                          </span>
+                        )}
                       </div>
-                      <span className="text-[10px] font-mono text-brand-muted block">{foundPlayer.email}</span>
+                      {(selectedPlayer.email || selectedPlayer.phone) && (
+                        <span className="text-[10px] font-mono text-brand-muted block truncate">
+                          {selectedPlayer.email || selectedPlayer.phone}
+                        </span>
+                      )}
                       <span className="text-[9px] font-mono text-brand-gold block mt-0.5">
-                        STATUS: {foundPlayer.activeTeamsCount}/3 TIM AKTIF
+                        STATUS: {selectedPlayer.activeTeamsCount}/3 TIM AKTIF
                       </span>
                     </div>
                   </div>
 
-                  {foundPlayer.canJoinTeam ? (
-                    <span className="p-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400" title="Dapat Bergabung">
+                  {selectedPlayer.canJoinTeam ? (
+                    <span
+                      className="p-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 shrink-0"
+                      title="Dapat Bergabung"
+                    >
                       <CheckCircle2 className="w-5 h-5" />
                     </span>
                   ) : (
-                    <span className="text-[10px] font-mono font-bold text-red-500 dark:text-red-400 bg-red-500/10 px-2 py-1 rounded border border-red-500/20">
+                    <span className="text-[10px] font-mono font-bold text-red-500 dark:text-red-400 bg-red-500/10 px-2 py-1 rounded border border-red-500/20 shrink-0">
                       KUOTA FULL
                     </span>
                   )}
                 </div>
 
-                {!foundPlayer.canJoinTeam && (
-                  <p className="text-red-500 dark:text-red-400 text-[11px] font-mono">
-                    ⚠️ Pemain ini telah mencapai batas maksimal (3 tim aktif) dan tidak dapat ditambahkan ke tim baru.
-                  </p>
-                )}
-
-                {/* FORM ROSTER ATTR (JIKA CAN JOIN) */}
-                {foundPlayer.canJoinTeam && (
+                {/* FORM ROSTER ATTR */}
+                {selectedPlayer.canJoinTeam && (
                   <>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-2">
@@ -222,7 +418,12 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
                           max={99}
                           required
                           value={form.jerseyNumber}
-                          onChange={(e) => setForm({ ...form, jerseyNumber: Number(e.target.value) })}
+                          onChange={(e) =>
+                            setForm({
+                              ...form,
+                              jerseyNumber: Number(e.target.value),
+                            })
+                          }
                           className="w-full bg-subcard border border-border-main rounded-xl p-3 font-mono text-xs font-bold text-brand-volt focus:outline-none focus:border-brand-volt transition-colors"
                         />
                       </div>
@@ -232,7 +433,9 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
                         </label>
                         <select
                           value={form.position}
-                          onChange={(e) => setForm({ ...form, position: e.target.value })}
+                          onChange={(e) =>
+                            setForm({ ...form, position: e.target.value })
+                          }
                           className="w-full bg-subcard border border-border-main rounded-xl p-3 font-mono text-xs text-foreground focus:outline-none focus:border-brand-volt transition-colors"
                         >
                           <option value="GK">GK (Kiper)</option>
@@ -278,7 +481,9 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
                   </button>
                   <button
                     type="submit"
-                    disabled={addPlayerMutation.isPending || !foundPlayer.canJoinTeam}
+                    disabled={
+                      addPlayerMutation.isPending || !selectedPlayer.canJoinTeam
+                    }
                     className="bg-btn-volt-bg text-btn-volt-text font-black px-6 py-2.5 rounded-xl uppercase tracking-wider text-xs hover:opacity-90 transition-all flex items-center gap-2 shadow-lg shadow-brand-volt/20 disabled:opacity-50 cursor-pointer"
                   >
                     {addPlayerMutation.isPending ? (

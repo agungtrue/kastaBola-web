@@ -137,7 +137,7 @@ export default function TermsPage() {
           </div>
 
           <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
-            <span>&copy; {new Date().getFullYear()} KastaBola</span>
+            <span></span>
             <Link href="/privacy" className="text-brand-volt hover:underline">
               Kebijakan Privasi &rarr;
             </Link>
