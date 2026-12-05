@@ -326,7 +326,7 @@ export function TeamDetailHeader({
                     onClick={() => {
                       if (!isAuthenticated) {
                         router.push(
-                          `/login?redirect=${encodeURIComponent(`/t/${team.publicSlug}`)}`,
+                          `/auth/login?redirect=${encodeURIComponent(`/t/${team.publicSlug}`)}`,
                         );
                         return;
                       }
