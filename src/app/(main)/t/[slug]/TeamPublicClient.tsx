@@ -340,6 +340,8 @@ export default function TeamPublicClient() {
             <TeamRosterTab
               teamId={teamData.team.id}
               players={players}
+              teamSlug={teamData.team.publicSlug}
+              openRecruitment={teamData.team.openRecruitment}
               isOwner={isOwner}
             />
           )}

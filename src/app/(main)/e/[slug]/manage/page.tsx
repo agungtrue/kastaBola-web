@@ -7,30 +7,20 @@ import {
   ShieldCheck,
   Check,
   X,
-  Clock,
   MapPin,
   ExternalLink,
   MessageCircle,
   Trash2,
   Plus,
-  PieChart,
   Search,
-  ShieldAlert,
-  Camera,
-  UserCheck,
-  Swords,
-  Wand2,
-  Shuffle,
-  Eye,
   LockOpen,
   RefreshCw,
   AlertTriangle,
-  CheckCircle2,
-  UserPlus,
   Loader2,
   Users,
   Lock,
-  Edit3,
+  Clock,
+  UserPlus,
 } from "lucide-react";
 import { toast } from "sonner";
 import Header from "@/components/Header";
@@ -262,6 +252,22 @@ export default function EOManageEventPage() {
       }));
   }, [event]);
 
+  const invitedList = useMemo(() => {
+    if (!event?.registrations) return [];
+    return event.registrations
+      .filter((r) => r.status === "INVITED_TEAM")
+      .map((r: EventRegistrationItem) => ({
+        id: r.id,
+        teamId: r.teamId,
+        teamName: r.team?.name ?? "Tim",
+        logoUrl: r.team?.logoUrl ?? undefined,
+        captainName: r.registeredBy?.fullName ?? "Kapten Tim",
+        contactPhone: r.registeredBy?.phone ?? "-",
+        invitedAt: r.createdAt,
+        notes: r.notes ?? undefined,
+      }));
+  }, [event]);
+
   // Handler: Lock / Unlock Registration
   const handleToggleLockRegistration = () => {
     const nextState = !event.isRegistrationLocked;
@@ -364,6 +370,7 @@ export default function EOManageEventPage() {
     }
 
     if (remoteEvent?.event?.id) {
+      const wasCustom = isCustomMode;
       manualAddMutation.mutate(
         {
           teamId: isCustomMode ? null : selectedTeam?.id || null,
@@ -374,7 +381,14 @@ export default function EOManageEventPage() {
         {
           onSuccess: () => {
             resetManualForm();
-            setActiveTab("CONFIRMED");
+            if (wasCustom) {
+              setActiveTab("CONFIRMED");
+            } else {
+              toast.info(
+                "Undangan terkirim ke Kapten Tim. Slot terkunci setelah kapten menyetujui.",
+              );
+              setActiveTab("PENDING");
+            }
           },
         },
       );
@@ -466,7 +480,11 @@ export default function EOManageEventPage() {
   return (
     <>
       <Header />
-      <PageBreadcrumb maxWidthClass="max-w-6xl" fallbackHref="/dashboard" items={[]} />
+      <PageBreadcrumb
+        maxWidthClass="max-w-6xl"
+        fallbackHref="/dashboard"
+        items={[]}
+      />
       <div className="bg-background min-h-screen text-foreground font-sans select-none pb-20 transition-colors">
         {/* HEADER BAR */}
         <div className="bg-card border-b border-border-main overflow-hidden">
@@ -753,9 +771,9 @@ export default function EOManageEventPage() {
               }`}
             >
               <span>ANTREAN MASUK</span>
-              {pendingList.length > 0 && (
+              {pendingList.length + invitedList.length > 0 && (
                 <span className="bg-brand-gold text-brand-dark px-2 py-0.2 text-[10px] rounded-full font-black">
-                  {pendingList.length}
+                  {pendingList.length + invitedList.length}
                 </span>
               )}
             </button>
@@ -832,63 +850,133 @@ export default function EOManageEventPage() {
             </button>
           </div>
 
-          {/* TAB 1: PENDING QUEUE */}
+          {/* TAB 1: PENDING QUEUE & INVITED TEAMS */}
           {activeTab === "PENDING" && (
             <div className="space-y-4 font-mono text-xs">
-              {pendingList.length > 0 ? (
-                pendingList.map((item) => (
-                  <div
-                    key={item.id}
-                    className="bg-card border border-border-main rounded-3xl p-5 space-y-4 shadow-md"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border-main pb-3">
-                      <div>
-                        <span className="text-[10px] text-brand-muted font-bold block">
-                          {/* KODE: {item.bookingCode} */}
-                        </span>
-                        <h3 className="font-black text-base text-foreground uppercase">
-                          {item.teamName}
-                        </h3>
-                        <p className="text-[11px] text-brand-muted">
-                          Kapten: {item.captainName} ({item.contactPhone})
-                        </p>
-                      </div>
-                      <span className="text-[10px] bg-brand-gold/10 text-brand-gold border border-brand-gold/20 px-2.5 py-1 rounded-full font-bold">
-                        PENDING
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                      <a
-                        href={`https://api.whatsapp.com/send?phone=${item.contactPhone}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="bg-subcard border border-border-main text-green-600 dark:text-green-400 px-3 py-2 rounded-xl flex items-center gap-1.5 font-bold hover:bg-card transition-colors"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" /> CHAT WA
-                      </a>
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => openActionModal(item, "REJECT")}
-                          className="bg-red-500/10 text-red-500 dark:text-red-400 border border-red-500/20 px-3.5 py-2 rounded-xl font-bold hover:bg-red-500/20 transition-colors cursor-pointer"
-                        >
-                          TOLAK
-                        </button>
-                        <button
-                          onClick={() => openActionModal(item, "APPROVE")}
-                          className="bg-btn-volt-bg text-btn-volt-text px-4 py-2 rounded-xl font-black flex items-center gap-1 hover:opacity-90 transition-opacity cursor-pointer"
-                        >
-                          <Check className="w-4 h-4" /> APPROVE
-                        </button>
-                      </div>
-                    </div>
+              {/* DAFTAR TIM OFFICIAL YANG DIUNDANG EO (MENUNGGU ACC KAPTEN) */}
+              {invitedList.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-[11px] font-black uppercase text-blue-500 dark:text-blue-400 flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5" />
+                      UNDANGAN TERKIRIM • MENUNGGU ACC KAPTEN (
+                      {invitedList.length})
+                    </span>
+                    <span className="text-[10px] text-brand-muted">
+                      SLOT BELUM TERKUNCI
+                    </span>
                   </div>
-                ))
-              ) : (
-                <div className="bg-card border border-border-main rounded-3xl p-10 text-center text-brand-muted">
-                  Tidak ada antrean pendaftaran baru.
+
+                  {invitedList.map((inv) => (
+                    <div
+                      key={inv.id}
+                      className="bg-card border border-blue-500/30 rounded-3xl p-5 space-y-3 shadow-md"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border-main pb-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-subcard border border-border-main flex items-center justify-center font-black text-xs text-brand-volt overflow-hidden shrink-0">
+                            {inv.logoUrl ? (
+                              <img
+                                src={inv.logoUrl}
+                                alt={inv.teamName}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              inv.teamName.slice(0, 3).toUpperCase()
+                            )}
+                          </div>
+                          <div>
+                            <h3 className="font-black text-base text-foreground uppercase">
+                              {inv.teamName}
+                            </h3>
+                            <p className="text-[11px] text-brand-muted">
+                              Undangan dikirim ke notifikasi Kapten Tim •
+                              Menunggu konfirmasi
+                            </p>
+                          </div>
+                        </div>
+
+                        <span className="text-[10px] bg-blue-500/10 text-blue-500 dark:text-blue-400 border border-blue-500/25 px-2.5 py-1 rounded-full font-bold inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          MENUNGGU ACC KAPTEN
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] text-brand-muted">
+                          Kapten tim dapat menerima/menolak langsung dari
+                          lonceng notifikasi KastaBola.
+                        </span>
+
+                        <button
+                          type="button"
+                          disabled={rejectMutation.isPending}
+                          onClick={() => rejectMutation.mutate(inv.id)}
+                          className="bg-red-500/10 text-red-500 dark:text-red-400 border border-red-500/20 px-3.5 py-2 rounded-xl font-bold hover:bg-red-500/20 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                        >
+                          BATALKAN UNDANGAN
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
+
+              {/* DAFTAR PENDAFTAR YANG SUDAH KONFIRMASI / MENUNGGU VERIFIKASI BAYAR EO */}
+              {pendingList.length > 0
+                ? pendingList.map((item) => (
+                    <div
+                      key={item.id}
+                      className="bg-card border border-border-main rounded-3xl p-5 space-y-4 shadow-md"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border-main pb-3">
+                        <div>
+                          <span className="text-[10px] text-brand-muted font-bold block">
+                            {/* KODE: {item.bookingCode} */}
+                          </span>
+                          <h3 className="font-black text-base text-foreground uppercase">
+                            {item.teamName}
+                          </h3>
+                          <p className="text-[11px] text-brand-muted">
+                            Kapten: {item.captainName} ({item.contactPhone})
+                          </p>
+                        </div>
+                        <span className="text-[10px] bg-brand-gold/10 text-brand-gold border border-brand-gold/20 px-2.5 py-1 rounded-full font-bold">
+                          PENDING
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <a
+                          href={`https://api.whatsapp.com/send?phone=${item.contactPhone}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="bg-subcard border border-border-main text-green-600 dark:text-green-400 px-3 py-2 rounded-xl flex items-center gap-1.5 font-bold hover:bg-card transition-colors"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" /> CHAT WA
+                        </a>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => openActionModal(item, "REJECT")}
+                            className="bg-red-500/10 text-red-500 dark:text-red-400 border border-red-500/20 px-3.5 py-2 rounded-xl font-bold hover:bg-red-500/20 transition-colors cursor-pointer"
+                          >
+                            TOLAK
+                          </button>
+                          <button
+                            onClick={() => openActionModal(item, "APPROVE")}
+                            className="bg-btn-volt-bg text-btn-volt-text px-4 py-2 rounded-xl font-black flex items-center gap-1 hover:opacity-90 transition-opacity cursor-pointer"
+                          >
+                            <Check className="w-4 h-4" /> APPROVE
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                : invitedList.length === 0 && (
+                    <div className="bg-card border border-border-main rounded-3xl p-10 text-center text-brand-muted">
+                      Tidak ada antrean pendaftaran baru.
+                    </div>
+                  )}
             </div>
           )}
 
