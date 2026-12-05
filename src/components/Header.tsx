@@ -22,6 +22,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { UserAvatar } from "./common/UserAvatar";
+import { NotificationBellPopover } from "@/features/notifications/components/NotificationBellPopover";
 
 export default function Header() {
   const pathname = usePathname();
@@ -169,7 +170,7 @@ export default function Header() {
 
             {/* AUTHENTICATED: Kuota Badge + Quick Action + Profil + Logout */}
             <AuthGate>
-              {caps.canCreatePremiumEvent && (
+              {/* {caps.canCreatePremiumEvent && (
                 <button
                   type="button"
                   onClick={handleQuickCreateEvent}
@@ -179,7 +180,8 @@ export default function Header() {
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{caps.remainingPremiumQuota} KUOTA</span>
                 </button>
-              )}
+              )} */}
+              <NotificationBellPopover/>
 
               <Link
                 href={`/p/${caps.user?.nickname}`}
@@ -205,9 +207,12 @@ export default function Header() {
           </div>
 
           {/* 4. MOBILE VIEW & HAMBURGER TOGGLE */}
+          {/* 4. MOBILE VIEW & HAMBURGER TOGGLE */}
           <div className="flex md:hidden items-center gap-2">
             <MusicToggle src="/audio/The_Final_Tunnel_Walk.mp3" />
-            <ThemeToggle />
+            <AuthGate>
+              <NotificationBellPopover />
+            </AuthGate>
 
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -248,7 +253,7 @@ export default function Header() {
                     : "text-brand-muted hover:text-foreground hover:bg-subcard"
                 }`}
               >
-                <LayoutDashboard className="w-3.5 h-3.5" />
+                {/* <LayoutDashboard className="w-3.5 h-3.5" /> */}
                 <span>DASHBOARD</span>
               </Link>
             </AuthGate>
@@ -307,6 +312,7 @@ export default function Header() {
             >
               TENTANG KAMI
             </Link>
+            <ThemeToggle />
           </nav>
 
           <div className="pt-2 border-t border-border-main/80 space-y-2">

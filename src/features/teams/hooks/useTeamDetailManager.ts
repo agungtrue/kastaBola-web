@@ -75,14 +75,16 @@ export function useTeamDetailManager() {
     ) {
       return true;
     }
-    return Boolean(
-      userTeams?.some(
-        (t) =>
-          t.id === teamData.team.id ||
-          t.publicSlug === teamData.team.publicSlug,
-      ),
-    );
-  }, [user?.id, teamData?.team, userTeams]);
+
+    return false;
+    // return Boolean(
+    //   userTeams?.some(
+    //     (t) =>
+    //       t.id === teamData.team.id ||
+    //       t.publicSlug === teamData.team.publicSlug,
+    //   ),
+    // );
+  }, [user?.id, teamData?.team]);
 
   const players: DisplayPlayer[] = useMemo(() => {
     if (!teamData?.players) return [];
@@ -114,6 +116,8 @@ export function useTeamDetailManager() {
       };
     });
   }, [teamData?.players]);
+
+  console.log({ teamData, userTeams, user, isOwner })
 
   const topPerformers = useMemo(() => {
     return [...players]

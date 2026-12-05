@@ -101,6 +101,7 @@ export interface TeamDetailInfo {
   openRecruitment?: boolean;
   createdById?: string | null;
   ownerId?: string | null;
+  teamType?: "OFFICIAL" | "CUSTOM_TEMP";
 }
 
 export interface TeamStatsSummary {

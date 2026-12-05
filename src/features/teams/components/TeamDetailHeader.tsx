@@ -8,6 +8,9 @@ import {
   BadgeCheck,
   Maximize2,
   X,
+  UserPlus,
+  Clock,
+  CheckCircle2,
 } from "lucide-react";
 import {
   MatchFormResult,
@@ -15,6 +18,14 @@ import {
   TeamStatsSummary,
 } from "../types/team-detail.types";
 import ImageUploader from "@/components/common/ImageUploader";
+// Tambahkan import di atas TeamDetailHeader.tsx:
+import { useRouter } from "next/navigation";
+import { useAuthStore } from "@/features/auth/stores/useAuthStore";
+import { useRequestJoinTeam } from "@/features/teams/hooks/useTeamMembership.ts";
+import {
+  usePendingNotifications,
+  useRespondNotificationAction,
+} from "@/features/notifications/hooks/useNotifications";
 
 interface TeamDetailHeaderProps {
   team: TeamDetailInfo;
@@ -53,6 +64,7 @@ export function TeamDetailHeader({
     subtitle?: string;
     shape: "circle" | "banner";
   } | null>(null);
+  const [hasRequestedLocal, setHasRequestedLocal] = useState(false);
 
   // Reset error state saat URL berubah (misal setelah owner upload gambar baru)
   useEffect(() => {
@@ -77,6 +89,33 @@ export function TeamDetailHeader({
   const teamBadgeSubtitle = team.shortCode
     ? `${team.shortCode.toUpperCase()} • ${team.homeground || "OFFICIAL CLUB"}`
     : team.homeground || "OFFICIAL CLUB";
+
+  const router = useRouter();
+  const { isAuthenticated, user } = useAuthStore();
+  const requestJoinMutation = useRequestJoinTeam(team.id, team.publicSlug);
+  const { data: pendingNotif } = usePendingNotifications();
+  const respondNotifMutation = useRespondNotificationAction();
+
+  // Cek apakah tim ini mengundang user saat ini
+  const incomingTeamInvite = (pendingNotif?.items ?? []).find(
+    (item) =>
+      item.type === "TEAM_INVITE_PLAYER" && item.meta?.teamId === team.id,
+  );
+
+  // Cek apakah user sudah menjadi anggota aktif tim ini (berdasarkan props atau user store)
+  const isAlreadyMember = Boolean(
+    (team as any).isCurrentUserMember ||
+    (user as any)?.teams?.some((t: any) => t.id === team.id),
+  );
+
+  const isPendingApproval =
+    Boolean((team as any).hasPendingJoinRequest) || hasRequestedLocal;
+
+  const canJoinPublicly =
+    !isOwner &&
+    !isAlreadyMember &&
+    team.teamType !== "CUSTOM_TEMP" &&
+    Boolean(team.openRecruitment);
 
   return (
     <>
@@ -238,7 +277,75 @@ export function TeamDetailHeader({
             </div>
 
             {/* QUICK SHARE */}
-            <div className="flex items-center gap-2 w-full md:w-auto font-mono shrink-0">
+            {/* <div className="flex items-center gap-2 w-full md:w-auto font-mono shrink-0">
+              <button
+                type="button"
+                onClick={onShare}
+                className="w-full md:w-auto bg-subcard hover:bg-card border border-border-main hover:border-brand-gold/40 text-brand-muted hover:text-foreground px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+              >
+                <Share2 className="w-4 h-4 text-brand-gold" />
+                <span>BAGIKAN TIM</span>
+              </button>
+            </div> */}
+            {/* QUICK SHARE & JOIN CTA */}
+            <div className="flex flex-wrap items-center gap-2 w-full md:w-auto font-mono shrink-0">
+              {/* 1. Jika ada undangan masuk dari tim ini -> tombol ACC langsung */}
+              {!isOwner && incomingTeamInvite && (
+                <button
+                  type="button"
+                  disabled={respondNotifMutation.isPending}
+                  onClick={() =>
+                    respondNotifMutation.mutate({
+                      item: incomingTeamInvite,
+                      decision: "ACCEPT",
+                    })
+                  }
+                  className="w-full md:w-auto bg-btn-volt-bg text-btn-volt-text px-4 py-2.5 rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-2 shadow-lg cursor-pointer hover:opacity-90 disabled:opacity-50"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>
+                    {respondNotifMutation.isPending
+                      ? "MEMPROSES..."
+                      : "TERIMA UNDANGAN SKUAD"}
+                  </span>
+                </button>
+              )}
+
+              {/* 2. Jika tim membuka rekrutmen & user belum bergabung */}
+              {!incomingTeamInvite &&
+                canJoinPublicly &&
+                (isPendingApproval ? (
+                  <span className="w-full md:w-auto bg-brand-gold/15 border border-brand-gold/35 text-brand-gold px-4 py-2.5 rounded-2xl text-xs font-black flex items-center justify-center gap-2">
+                    <Clock className="w-4 h-4" />
+                    <span>MENUNGGU ACC KAPTEN</span>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={requestJoinMutation.isPending}
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        router.push(
+                          `/login?redirect=${encodeURIComponent(`/t/${team.publicSlug}`)}`,
+                        );
+                        return;
+                      }
+                      requestJoinMutation.mutate(undefined, {
+                        onSuccess: () => setHasRequestedLocal(true),
+                      });
+                    }}
+                    className="w-full md:w-auto bg-btn-volt-bg text-btn-volt-text px-4 py-2.5 rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-2 shadow-lg cursor-pointer hover:opacity-90 disabled:opacity-50"
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    <span>
+                      {requestJoinMutation.isPending
+                        ? "MENGIRIM..."
+                        : "GABUNG TIM"}
+                    </span>
+                  </button>
+                ))}
+
+              {/* 3. Tombol Bagikan Tim */}
               <button
                 type="button"
                 onClick={onShare}
