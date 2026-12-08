@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { usePageVisibility } from "@/hooks/usePageVisibility";
 import {
   matchEngineApi,
   MatchEventType,
@@ -7,7 +8,7 @@ import {
   SaveLineupsPayload,
 } from "../api/matchEngineApi";
 import { standingsKeys } from "../../events/hooks/useEventStandings";
-import { publicScheduleKeys } from "../../events/hooks//usePublicEventSchedule";
+import { publicScheduleKeys } from "../../events/hooks/usePublicEventSchedule";
 import { knockoutKeys } from "@/features/events/hooks/useEventKnockoutBracket";
 
 export const matchEngineKeys = {
@@ -18,23 +19,36 @@ export const matchEngineKeys = {
 };
 
 export function useEventStatistics(eventId?: string, shouldPoll = false) {
+  const isPageVisible = usePageVisibility();
+
   return useQuery({
     queryKey: matchEngineKeys.statistics(eventId ?? ""),
     queryFn: () => matchEngineApi.getEventStatistics(eventId!),
     enabled: Boolean(eventId),
     staleTime: 10_000,
     refetchOnMount: "always",
-    refetchInterval: shouldPoll ? 15_000 : false,
+    refetchOnWindowFocus: "always",
+    refetchInterval: shouldPoll && isPageVisible ? 15_000 : false,
     refetchIntervalInBackground: false,
   });
 }
 
 export function useMatchEngineState(eventId?: string, matchId?: string) {
+  const isPageVisible = usePageVisibility();
+
   return useQuery({
     queryKey: matchEngineKeys.detail(eventId ?? "", matchId ?? ""),
     queryFn: () => matchEngineApi.getMatchEngineState(eventId!, matchId!),
     enabled: Boolean(eventId && matchId),
-    refetchOnWindowFocus: true,
+    staleTime: 5_000,
+    refetchOnWindowFocus: "always",
+    refetchInterval: (query) => {
+      if (!isPageVisible) return false;
+      const status = (query.state.data as { status?: string } | undefined)
+        ?.status;
+      return status === "LIVE" ? 8_000 : false;
+    },
+    refetchIntervalInBackground: false,
   });
 }
 
@@ -43,12 +57,15 @@ export function usePublicMatchDetail(
   matchId?: string | null,
   isLive = false,
 ) {
+  const isPageVisible = usePageVisibility();
+
   return useQuery({
     queryKey: ["public-match-detail", eventId ?? "", matchId ?? ""],
     queryFn: () => matchEngineApi.getPublicMatchDetail(eventId!, matchId!),
     enabled: Boolean(eventId && matchId),
     staleTime: 5_000,
-    refetchInterval: isLive ? 10_000 : false,
+    refetchOnWindowFocus: "always",
+    refetchInterval: isLive && isPageVisible ? 8_000 : false,
     refetchIntervalInBackground: false,
   });
 }
@@ -118,7 +135,6 @@ export function useMatchEngineMutations(eventId: string, matchId: string) {
     recordEvent,
     undoLastEvent,
     deleteEvent,
-    // Helper ekspos tipe agar tidak perlu import ulang jika tidak dibutuhkan
     _eventTypes: {} as Record<MatchEventType, string>,
   };
 }

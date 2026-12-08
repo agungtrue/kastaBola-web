@@ -23,6 +23,7 @@ export interface ManageDrawingEventInfo {
   id: string;
   scheduleStatus?: string | null;
   maxSlots: number;
+  eventType: string;
 }
 
 export interface ManageScheduleMatchItem {
@@ -72,6 +73,8 @@ export default function ManageEventDrawingTab({
   const [selectedMatchForScore, setSelectedMatchForScore] =
     useState<ManageMatchModalItem | null>(null);
 
+  const isSparingMode = event.eventType === "SPARING";
+
   const isScheduleLocked = useMemo(
     () =>
       scheduleMatches.some(
@@ -91,6 +94,151 @@ export default function ManageEventDrawingTab({
           ctaLabel="UPGRADE KE PREMIUM"
         />
       </div>
+    );
+  }
+
+  // MODE SPARING: HANYA TAMPILKAN KARTU PERTANDINGAN & AKSI MATCH ENGINE / SKOR CEPAT
+  if (isSparingMode) {
+    return (
+      <>
+        <div className="space-y-6 font-mono text-xs">
+          <div className="bg-card border border-border-main rounded-3xl p-5 sm:p-7 space-y-4 shadow-xl">
+            {isScheduleLoading ? (
+              <div className="py-10 flex items-center justify-center text-brand-volt">
+                <Loader2 className="w-6 h-6 animate-spin" />
+              </div>
+            ) : scheduleMatches.length > 0 ? (
+              <div className="grid grid-cols-1 gap-3">
+                {scheduleMatches.map((m) => {
+                  const isMatchFinished =
+                    m.status?.toUpperCase() === "FINISHED";
+                  const isMatchReadyToScore = Boolean(
+                    m.homeTeamId && m.awayTeamId,
+                  );
+                  const hasScore =
+                    m.status === "LIVE" || isMatchFinished;
+
+                  return (
+                    <div
+                      key={m.id}
+                      className={`bg-subcard border rounded-2xl p-4 sm:p-5 space-y-3 flex flex-col justify-between transition-colors ${
+                        m.status === "LIVE"
+                          ? "border-brand-volt/60"
+                          : isMatchFinished
+                            ? "border-emerald-500/30"
+                            : "border-border-main"
+                      }`}
+                    >
+                      <div>
+                        <div className="flex justify-between items-center text-[10px] text-brand-muted border-b border-border-main pb-2 gap-2">
+                          <span className="text-brand-volt font-bold uppercase truncate">
+                            {m.round || "SPARING MATCH"}
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span>{m.time} WIB</span>
+                            <span
+                              className={`px-1.5 py-0.5 rounded font-black text-[9px] uppercase ${
+                                m.status === "LIVE"
+                                  ? "bg-brand-volt/15 text-brand-volt animate-pulse"
+                                  : isMatchFinished
+                                    ? "bg-emerald-500/15 text-emerald-500 dark:text-emerald-400"
+                                    : "bg-card text-brand-muted border border-border-main"
+                              }`}
+                            >
+                              {isMatchFinished ? "FT" : m.status}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex justify-between items-center text-xs sm:text-sm font-bold pt-3">
+                          <span className="text-foreground uppercase truncate max-w-[38%]">
+                            {m.homeTeam}
+                          </span>
+
+                          {hasScore ? (
+                            <span className="text-brand-volt font-black text-xs sm:text-sm px-3 py-1 bg-card rounded-lg border border-brand-volt/30 tracking-wider">
+                              {m.homeScore ?? 0} : {m.awayScore ?? 0}
+                            </span>
+                          ) : (
+                            <span className="text-brand-muted text-[10px] px-2.5 py-1 bg-card rounded border border-border-main">
+                              VS
+                            </span>
+                          )}
+
+                          <span className="text-foreground uppercase truncate max-w-[38%] text-right">
+                            {m.awayTeam}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* FOOTER AKSI INPUT SKOR EO */}
+                      <div className="pt-3 border-t border-border-main">
+                        {isMatchFinished ? (
+                          <div className="w-full py-2.5 px-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                            <span>PERTANDINGAN SELESAI</span>
+                          </div>
+                        ) : isMatchReadyToScore ? (
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <Link
+                              href={`/e/${eventSlug}/manage/match/${m.id}`}
+                              className="py-2.5 px-3 rounded-xl bg-btn-volt-bg text-btn-volt-text text-[10px] sm:text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity"
+                            >
+                              MATCH ENGINE
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSelectedMatchForScore({
+                                  id: m.id,
+                                  matchNumber: m.matchNumber,
+                                  round: m.round,
+                                  time: m.time,
+                                  pitch: m.pitch,
+                                  homeTeam: m.homeTeam,
+                                  awayTeam: m.awayTeam,
+                                  homeScore: m.homeScore ?? null,
+                                  awayScore: m.awayScore ?? null,
+                                  status: m.status,
+                                })
+                              }
+                              className="py-2.5 px-3 rounded-xl bg-brand-volt/10 border border-brand-volt/30 text-brand-volt text-[10px] sm:text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 hover:bg-brand-volt/20 transition-colors cursor-pointer"
+                            >
+                              SKOR CEPAT
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[10px] text-brand-muted italic flex items-center gap-1.5">
+                            <Lock className="w-3 h-3 shrink-0" /> Menunggu tim
+                            lawan terkonfirmasi
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="bg-subcard border border-dashed border-border-main rounded-2xl p-8 text-center text-brand-muted space-y-1.5">
+                <p className="font-bold text-foreground uppercase">
+                  BELUM ADA PERTANDINGAN SPARING
+                </p>
+                <p className="text-[11px] text-brand-muted">
+                  Pastikan tim lawan sudah terkonfirmasi di tab Peserta untuk
+                  memulai Match Engine atau input skor.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <MatchScoreModal
+          isOpen={Boolean(selectedMatchForScore)}
+          onClose={() => setSelectedMatchForScore(null)}
+          eventId={event.id}
+          match={selectedMatchForScore}
+        />
+      </>
     );
   }
 
@@ -211,11 +359,13 @@ export default function ManageEventDrawingTab({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {scheduleMatches.map((m) => {
+                  const isMatchFinished =
+                    m.status?.toUpperCase() === "FINISHED";
                   const isMatchReadyToScore =
                     event.scheduleStatus === "PUBLISHED" &&
                     Boolean(m.homeTeamId && m.awayTeamId);
                   const hasScore =
-                    m.status === "LIVE" || m.status === "FINISHED";
+                    m.status === "LIVE" || isMatchFinished;
 
                   return (
                     <div
@@ -223,7 +373,9 @@ export default function ManageEventDrawingTab({
                       className={`bg-subcard border rounded-2xl p-4 space-y-2.5 flex flex-col justify-between transition-colors ${
                         m.status === "LIVE"
                           ? "border-brand-volt/60"
-                          : "border-border-main"
+                          : isMatchFinished
+                            ? "border-emerald-500/30"
+                            : "border-border-main"
                       }`}
                     >
                       <div>
@@ -244,12 +396,12 @@ export default function ManageEventDrawingTab({
                                 className={`px-1.5 py-0.5 rounded font-black text-[9px] uppercase ${
                                   m.status === "LIVE"
                                     ? "bg-brand-volt/15 text-brand-volt animate-pulse"
-                                    : m.status === "FINISHED"
-                                      ? "bg-emerald-500/15 text-emerald-400"
+                                    : isMatchFinished
+                                      ? "bg-emerald-500/15 text-emerald-500 dark:text-emerald-400"
                                       : "bg-card text-brand-muted border border-border-main"
                                 }`}
                               >
-                                {m.status === "FINISHED" ? "FT" : m.status}
+                                {isMatchFinished ? "FT" : m.status}
                               </span>
                             )}
                           </div>
@@ -279,7 +431,12 @@ export default function ManageEventDrawingTab({
                       {/* FOOTER AKSI INPUT SKOR EO */}
                       {event.scheduleStatus === "PUBLISHED" && (
                         <div className="pt-2.5 border-t border-border-main">
-                          {isMatchReadyToScore ? (
+                          {isMatchFinished ? (
+                            <div className="w-full py-2 px-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
+                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                              <span>PERTANDINGAN SELESAI</span>
+                            </div>
+                          ) : isMatchReadyToScore ? (
                             <div className="grid grid-cols-2 gap-2">
                               <Link
                                 href={`/e/${eventSlug}/manage/match/${m.id}`}

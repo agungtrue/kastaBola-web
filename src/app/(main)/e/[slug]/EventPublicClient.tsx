@@ -130,28 +130,28 @@ export default function EventPublicClient() {
     notFound();
   }
 
-//   console.log({ remoteEvent });
-
   // Gabungkan data API live jika tersedia, atau gunakan fallback mock
   const event: EventDetailItem | null = remoteEvent
-  ? {
-      ...remoteEvent,
-      additionalFacilities: remoteEvent.additionalFacilities ?? "",
-      matchRules: remoteEvent.matchRules ?? "",
-      registeredTeams:
-        remoteEvent.confirmedParticipants
-          ?.filter((p) => p.team)
-          .map((p) => ({
-            id: p.id,
-            teamId: p.team!.id,
-            name: p.team!.name,
-            slug: p.team!.slug,
-            logoUrl: p.team!.logoUrl,
-            registeredAt: p.registeredAt,
-            isVerified: Boolean((p.team as { isVerified?: boolean }).isVerified),
-          })) ?? [],
-    }
-  : null;
+    ? {
+        ...remoteEvent,
+        additionalFacilities: remoteEvent.additionalFacilities ?? "",
+        matchRules: remoteEvent.matchRules ?? "",
+        registeredTeams:
+          remoteEvent.confirmedParticipants
+            ?.filter((p) => p.team)
+            .map((p) => ({
+              id: p.id,
+              teamId: p.team!.id,
+              name: p.team!.name,
+              slug: p.team!.slug,
+              logoUrl: p.team!.logoUrl,
+              registeredAt: p.registeredAt,
+              isVerified: Boolean(
+                (p.team as { isVerified?: boolean }).isVerified,
+              ),
+            })) ?? [],
+      }
+    : null;
 
   // Fase 1: Cek status registrasi user saat ini pada event tersebut
   const { data: myRegistration } = useMyEventRegistration(
@@ -164,7 +164,7 @@ export default function EventPublicClient() {
   // console.log({ scheduleData });
 
   const { data: knockoutData } = useEventKnockoutBracket(event?.id);
-  const showStandingsTab = knockoutData ? knockoutData.hasGroupStage : true;
+
   const showKnockoutTab = Boolean(
     knockoutData?.hasKnockoutStage && knockoutData?.isKnockoutReady,
   );
@@ -277,7 +277,7 @@ export default function EventPublicClient() {
   //   );
   // }
 
-//   console.log("event...", { event });
+  //   console.log("event...", { event });
 
   if (!event) {
     return (
@@ -299,11 +299,46 @@ export default function EventPublicClient() {
   const DEFAULT_SPARING_BANNER_URL =
     "https://kastabola-assets.sgp1.cdn.digitaloceanspaces.com/banners/events/default-sparing-kastabola.webp";
 
-  const isSparing = event.eventType === "SPARING" || !event.organizer;
+  const isSparing = event.eventType === "SPARING";
+  const showStandingsTab = isSparing
+    ? false
+    : knockoutData
+      ? knockoutData.hasGroupStage
+      : true;
 
-  const hostTeam = !event.organizer
-    ? (event.registeredTeams?.[1] ?? null)
+  // Ambil tim host utama: prioritaskan registeredTeams[0] (tim pendaftar pertama / pembuat sparing),
+  // lalu fallback ke scheduleData.matches[0] jika sudah ada match
+  const primaryScheduleMatch = scheduleData?.matches?.[0] ?? null;
+
+  const matchedHomeFromRegistered = primaryScheduleMatch?.home
+    ? event.registeredTeams?.find(
+        (t) =>
+          t.name.trim().toLowerCase() ===
+          (primaryScheduleMatch.home || '').trim().toLowerCase(),
+      )
     : null;
+
+  const hostTeam = isSparing
+    ? (matchedHomeFromRegistered ??
+      (primaryScheduleMatch?.home
+        ? {
+            id: primaryScheduleMatch.id,
+            teamId: primaryScheduleMatch.id,
+            name: primaryScheduleMatch.home,
+            slug: primaryScheduleMatch.home
+              .toLowerCase()
+              .trim()
+              .replace(/[^a-z0-9]+/g, "-"),
+            logoUrl: primaryScheduleMatch.homeLogoUrl ?? null,
+            isVerified: false,
+          }
+        : (event.registeredTeams?.[0] ?? null)))
+    : null;
+
+  const hostPlayer =
+    isSparing && !hostTeam
+      ? ((event as any).createdByPlayer ?? (event as any).hostPlayer ?? null)
+      : null;
 
   const resolvedBannerUrl =
     event.bannerUrl || (isSparing ? DEFAULT_SPARING_BANNER_URL : null);
@@ -384,31 +419,78 @@ export default function EventPublicClient() {
           <div className="px-5 sm:px-8 pt-4 sm:pt-5 pb-6">
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 sm:gap-5 relative z-10">
               <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3.5 sm:gap-4 text-center sm:text-left min-w-0 flex-1">
-                {/* AVATAR HOST ROUNDED-FULL (OVERLAP KE BANNER + FALLBACK) */}
-                {(event.organizer || hostTeam) && (
-                  <Link
-                    href={
-                      event.organizer
-                        ? `/o/${encodeURIComponent(event.organizer.slug)}`
-                        : `/t/${encodeURIComponent(hostTeam?.slug || hostTeam?.teamId || hostTeam?.id || "")}`
-                    }
-                    title={event.organizer?.name || hostTeam?.name || "Host"}
-                    className="group relative -mt-12 sm:-mt-14 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-background border-4 border-card ring-2 ring-brand-volt/40 hover:ring-brand-volt flex items-center justify-center font-mono font-black text-xl sm:text-2xl text-brand-volt overflow-hidden shadow-2xl shrink-0 transition-all"
-                  >
-                    {event.organizer?.logoUrl || hostTeam?.logoUrl ? (
-                      <img
-                        src={(event.organizer?.logoUrl || hostTeam?.logoUrl)!}
-                        alt={event.organizer?.name || hostTeam?.name || "Host"}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    ) : (
-                      (event.organizer?.name || hostTeam?.name || "KB")
-                        .slice(0, 2)
-                        .toUpperCase()
-                    )}
-                  </Link>
-                )}
+                {/* AVATAR HOST ROUNDED-FULL (SPARING -> TIM/PLAYER | EVENT -> EO) */}
+                {(() => {
+                  const hostDisplay = isSparing
+                    ? hostTeam
+                      ? {
+                          href: `/t/${encodeURIComponent(hostTeam.slug || hostTeam.teamId || hostTeam.id)}`,
+                          name: hostTeam.name,
+                          logoUrl: hostTeam.logoUrl,
+                          isVerified: Boolean(hostTeam.isVerified),
+                          roleLabel: "HOSTED BY:",
+                          verifiedTitle: "Verified Club KastaBola",
+                        }
+                      : hostPlayer
+                        ? {
+                            href: `/p/${encodeURIComponent(hostPlayer.nickname || hostPlayer.id)}`,
+                            name:
+                              hostPlayer.fullName ||
+                              hostPlayer.nickname ||
+                              "Host",
+                            logoUrl: hostPlayer.avatarUrl,
+                            isVerified: Boolean(hostPlayer.isVerified),
+                            roleLabel: "HOSTED BY:",
+                            verifiedTitle: "Verified Player KastaBola",
+                          }
+                        : event.organizer
+                          ? {
+                              href: `/o/${encodeURIComponent(event.organizer.slug)}`,
+                              name: event.organizer.name,
+                              logoUrl: event.organizer.logoUrl,
+                              isVerified: Boolean(
+                                event.organizer.isVerified ||
+                                event.organizer.verified,
+                              ),
+                              roleLabel: "HOST:",
+                              verifiedTitle: "Verified Organizer KastaBola",
+                            }
+                          : null
+                    : event.organizer
+                      ? {
+                          href: `/o/${encodeURIComponent(event.organizer.slug)}`,
+                          name: event.organizer.name,
+                          logoUrl: event.organizer.logoUrl,
+                          isVerified: Boolean(
+                            event.organizer.isVerified ||
+                            event.organizer.verified,
+                          ),
+                          roleLabel: "HOST:",
+                          verifiedTitle: "Verified Organizer KastaBola",
+                        }
+                      : null;
+
+                  if (!hostDisplay) return null;
+
+                  return (
+                    <Link
+                      href={hostDisplay.href}
+                      title={hostDisplay.name}
+                      className="group relative -mt-12 sm:-mt-14 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-background border-4 border-card ring-2 ring-brand-volt/40 hover:ring-brand-volt flex items-center justify-center font-mono font-black text-xl sm:text-2xl text-brand-volt overflow-hidden shadow-2xl shrink-0 transition-all"
+                    >
+                      {hostDisplay.logoUrl ? (
+                        <img
+                          src={hostDisplay.logoUrl}
+                          alt={hostDisplay.name}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      ) : (
+                        hostDisplay.name.slice(0, 2).toUpperCase()
+                      )}
+                    </Link>
+                  );
+                })()}
 
                 {/* BLOK IDENTITAS EVENT (BERSIH DI ATAS BG-CARD) */}
                 <div className="space-y-2 pt-0.5 sm:pt-3.5 font-mono min-w-0 flex-1">
@@ -447,47 +529,75 @@ export default function EventPublicClient() {
                     {event.title}
                   </h1>
 
-                  {/* BARIS 3: HOST / ORGANIZER ATAU HOST TEAM SPARING + STANDAR VERIFIED BADGE */}
-                  {event.organizer ? (
-                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 text-xs pt-0.5">
-                      <span className="text-brand-muted text-[10px] uppercase font-bold tracking-wider">
-                        HOST:
-                      </span>
-                      <Link
-                        href={`/o/${encodeURIComponent(event.organizer.slug)}`}
-                        className="text-foreground hover:text-brand-volt font-black inline-flex items-center gap-1 transition-colors max-w-full"
-                      >
-                        <span className="truncate">{event.organizer.name}</span>
-                        {(event.organizer.isVerified ||
-                          event.organizer.verified) && (
-                          <BadgeCheck
-                            className="w-4 h-4 text-brand-volt shrink-0"
-                            title="Verified Organizer KastaBola"
-                          />
-                        )}
-                      </Link>
-                    </div>
-                  ) : (
-                    hostTeam && (
+                  {/* BARIS 3: HOST / ORGANIZER ATAU HOST TEAM/PLAYER SPARING */}
+                  {(() => {
+                    const hostMeta = isSparing
+                      ? hostTeam
+                        ? {
+                            href: `/t/${encodeURIComponent(hostTeam.slug || hostTeam.teamId || hostTeam.id)}`,
+                            name: hostTeam.name,
+                            isVerified: Boolean(hostTeam.isVerified),
+                            label: "HOSTED BY:",
+                            badgeTitle: "Verified Club KastaBola",
+                          }
+                        : hostPlayer
+                          ? {
+                              href: `/p/${encodeURIComponent(hostPlayer.nickname || hostPlayer.id)}`,
+                              name:
+                                hostPlayer.fullName ||
+                                hostPlayer.nickname ||
+                                "Host",
+                              isVerified: Boolean(hostPlayer.isVerified),
+                              label: "HOSTED BY:",
+                              badgeTitle: "Verified Player KastaBola",
+                            }
+                          : event.organizer
+                            ? {
+                                href: `/o/${encodeURIComponent(event.organizer.slug)}`,
+                                name: event.organizer.name,
+                                isVerified: Boolean(
+                                  event.organizer.isVerified ||
+                                  event.organizer.verified,
+                                ),
+                                label: "HOST:",
+                                badgeTitle: "Verified Organizer KastaBola",
+                              }
+                            : null
+                      : event.organizer
+                        ? {
+                            href: `/o/${encodeURIComponent(event.organizer.slug)}`,
+                            name: event.organizer.name,
+                            isVerified: Boolean(
+                              event.organizer.isVerified ||
+                              event.organizer.verified,
+                            ),
+                            label: "HOST:",
+                            badgeTitle: "Verified Organizer KastaBola",
+                          }
+                        : null;
+
+                    if (!hostMeta) return null;
+
+                    return (
                       <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 text-xs pt-0.5">
                         <span className="text-brand-muted text-[10px] uppercase font-bold tracking-wider">
-                          HOSTED BY:
+                          {hostMeta.label}
                         </span>
                         <Link
-                          href={`/t/${encodeURIComponent(hostTeam.slug || hostTeam.teamId || hostTeam.id)}`}
+                          href={hostMeta.href}
                           className="text-foreground hover:text-brand-volt font-black inline-flex items-center gap-1 transition-colors max-w-full"
                         >
-                          <span className="truncate">{hostTeam.name}</span>
-                          {hostTeam.isVerified && (
+                          <span className="truncate">{hostMeta.name}</span>
+                          {hostMeta.isVerified && (
                             <BadgeCheck
                               className="w-4 h-4 text-brand-volt shrink-0"
-                              title="Verified Club KastaBola"
+                              title={hostMeta.badgeTitle}
                             />
                           )}
                         </Link>
                       </div>
-                    )
-                  )}
+                    );
+                  })()}
                 </div>
               </div>
 
@@ -947,7 +1057,7 @@ export default function EventPublicClient() {
 
         {/* TAB 2: JADWAL & HASIL MATCH (IMPROVED STAGE FLOW) */}
         {activeTab === "SCHEDULE" && (
-          <PublicEventScheduleTab eventId={event?.id} />
+          <PublicEventScheduleTab eventId={event?.id} eventType={event?.eventType} />
         )}
 
         {/* TAB 3: KLASEMEN GRUP */}

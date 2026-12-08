@@ -235,14 +235,14 @@ export default function ScheduleGeneratorModal({
       onClick={() => {
         if (!isGenerating) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-md p-4 font-mono select-none overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-background/80 backdrop-blur-md p-0 sm:p-4 font-mono select-none"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl bg-card border border-border-main rounded-3xl p-6 sm:p-7 space-y-5 shadow-2xl my-8 animate-fade-in"
+        className="w-full max-w-2xl bg-card border border-border-main rounded-t-3xl sm:rounded-3xl max-h-[92dvh] sm:max-h-[90dvh] flex flex-col shadow-2xl animate-fade-in overflow-hidden"
       >
-        {/* HEADER */}
-        <div className="flex items-start justify-between gap-3 border-b border-border-main pb-4">
+        {/* STICKY HEADER */}
+        <div className="shrink-0 flex items-start justify-between gap-3 border-b border-border-main px-5 py-4 sm:px-7 sm:py-5 bg-card">
           <div>
             <span className="font-bold text-xs uppercase tracking-wider text-brand-volt flex items-center gap-1.5">
               SMART SCHEDULE & TIME BUDGET ENGINE
@@ -256,331 +256,339 @@ export default function ScheduleGeneratorModal({
             type="button"
             disabled={isGenerating}
             onClick={onClose}
-            className="text-brand-muted hover:text-foreground p-1.5 rounded-xl bg-subcard border border-border-main cursor-pointer transition-colors disabled:opacity-50"
+            className="text-brand-muted hover:text-foreground p-1.5 rounded-xl bg-subcard border border-border-main cursor-pointer transition-colors disabled:opacity-50 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* LIVE TIME BUDGET INDICATOR + TOMBOL AUTO-FIT */}
-        <ScheduleTimeBudgetBar
-          summary={liveAnalysis.summary}
-          rawRecommendedDuration={liveAnalysis.rawRecommended}
-          isApplyingAutoFit={isGenerating}
-          onApplyAutoFit={handleApplyAutoFit}
-        />
+        {/* SCROLLABLE BODY */}
+        <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-7 sm:py-5 space-y-5 overscroll-contain">
+          {/* LIVE TIME BUDGET INDICATOR + TOMBOL AUTO-FIT */}
+          <ScheduleTimeBudgetBar
+            summary={liveAnalysis.summary}
+            rawRecommendedDuration={liveAnalysis.rawRecommended}
+            isApplyingAutoFit={isGenerating}
+            onApplyAutoFit={handleApplyAutoFit}
+          />
 
-        {/* FORMAT SELECTOR */}
-        <div className="space-y-2">
-          <label className="text-[10px] text-brand-muted uppercase font-bold flex items-center gap-1.5">
-            <Trophy className="w-3.5 h-3.5 text-brand-gold" /> FORMAT KOMPETISI
-          </label>
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-            {[
-              {
-                value: "ROUND_ROBIN" as DrawFormat,
-                title: "SINGLE ROUND-ROBIN",
-                desc: "Trofeo / Liga (1x Ketemu)",
-              },
-              {
-                value: "DOUBLE_ROUND_ROBIN" as DrawFormat,
-                title: "DOUBLE ROUND-ROBIN",
-                desc: "Home & Away (2x Ketemu)",
-              },
-              {
-                value: "KNOCKOUT" as DrawFormat,
-                title: "SISTEM GUGUR",
-                desc: "Bracket / Auto-BYE",
-              },
-              {
-                value: "LEAGUE_KNOCKOUT" as DrawFormat,
-                title: "SISTEM PENYISIHAN",
-                desc: "Mini Liga & Masuk Semi Final",
-              },
-            ].map((opt) => {
-              const active = format === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setFormat(opt.value)}
-                  className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                    active
-                      ? "bg-brand-volt/10 border-brand-volt text-foreground"
-                      : "bg-subcard border-border-main text-brand-muted hover:text-foreground"
-                  }`}
-                >
-                  <p
-                    className={`text-[11px] font-black uppercase ${
-                      active ? "text-brand-volt" : "text-foreground"
+          {/* FORMAT SELECTOR */}
+          <div className="space-y-2">
+            <label className="text-[10px] text-brand-muted uppercase font-bold flex items-center gap-1.5">
+              <Trophy className="w-3.5 h-3.5 text-brand-gold" /> FORMAT
+              KOMPETISI
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              {[
+                {
+                  value: "ROUND_ROBIN" as DrawFormat,
+                  title: "SINGLE ROUND-ROBIN",
+                  desc: "Trofeo / Liga (1x Ketemu)",
+                },
+                {
+                  value: "DOUBLE_ROUND_ROBIN" as DrawFormat,
+                  title: "DOUBLE ROUND-ROBIN",
+                  desc: "Home & Away (2x Ketemu)",
+                },
+                {
+                  value: "KNOCKOUT" as DrawFormat,
+                  title: "SISTEM GUGUR",
+                  desc: "Bracket / Auto-BYE",
+                },
+                {
+                  value: "LEAGUE_KNOCKOUT" as DrawFormat,
+                  title: "SISTEM PENYISIHAN",
+                  desc: "Mini Liga & Masuk Semi Final",
+                },
+              ].map((opt) => {
+                const active = format === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setFormat(opt.value)}
+                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                      active
+                        ? "bg-brand-volt/10 border-brand-volt text-foreground"
+                        : "bg-subcard border-border-main text-brand-muted hover:text-foreground"
                     }`}
                   >
-                    {opt.title}
-                  </p>
-                  <p className="text-[10px] text-brand-muted mt-0.5">
-                    {opt.desc}
-                  </p>
+                    <p
+                      className={`text-[11px] font-black uppercase ${
+                        active ? "text-brand-volt" : "text-foreground"
+                      }`}
+                    >
+                      {opt.title}
+                    </p>
+                    <p className="text-[10px] text-brand-muted mt-0.5">
+                      {opt.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* SMART FORMAT HINT */}
+            {showDoubleRoundRobinHint && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-brand-gold/10 border border-brand-gold/30 rounded-xl px-3 py-2 text-[10px]">
+                <span className="text-foreground flex items-center gap-1.5">
+                  <Lightbulb className="w-3.5 h-3.5 text-brand-gold shrink-0" />
+                  Waktu sewa masih sisa{" "}
+                  <strong>{liveAnalysis.summary.remainingMinutes} menit</strong>
+                  . Coba Double Round-Robin agar lebih puas main!
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFormat("DOUBLE_ROUND_ROBIN")}
+                  className="text-brand-gold font-black underline shrink-0 self-start sm:self-auto cursor-pointer"
+                >
+                  PAKAI 2X KETEMU
                 </button>
-              );
-            })}
+              </div>
+            )}
+
+            {showKnockoutHint && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-brand-gold/10 border border-brand-gold/30 rounded-xl px-3 py-2 text-[10px]">
+                <span className="text-foreground flex items-center gap-1.5">
+                  <Lightbulb className="w-3.5 h-3.5 text-brand-gold shrink-0" />
+                  {confirmedTeamCount} tim dengan Round-Robin membuat durasi per
+                  game sangat singkat. Gunakan Sistem Gugur agar lebih ideal.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFormat("KNOCKOUT")}
+                  className="text-brand-gold font-black underline shrink-0 self-start sm:self-auto cursor-pointer"
+                >
+                  UBAH KE GUGUR
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* SMART FORMAT HINT */}
-          {showDoubleRoundRobinHint && (
-            <div className="flex items-center justify-between gap-2 bg-brand-gold/10 border border-brand-gold/30 rounded-xl px-3 py-2 text-[10px]">
-              <span className="text-foreground flex items-center gap-1.5">
-                <Lightbulb className="w-3.5 h-3.5 text-brand-gold shrink-0" />
-                Waktu sewa masih sisa{" "}
-                <strong>{liveAnalysis.summary.remainingMinutes} menit</strong>.
-                Coba Double Round-Robin agar lebih puas main!
-              </span>
-              <button
-                type="button"
-                onClick={() => setFormat("DOUBLE_ROUND_ROBIN")}
-                className="text-brand-gold font-black underline shrink-0 cursor-pointer"
-              >
-                PAKAI 2X KETEMU
-              </button>
+          {format === "LEAGUE_KNOCKOUT" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-subcard border border-brand-volt/30 rounded-2xl p-3.5">
+              <div>
+                <label className="text-[9px] text-brand-muted uppercase block font-bold">
+                  MAIN PER TIM (FASE KLASEMEN)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={Math.max(1, confirmedTeamCount - 1)}
+                  value={matchesPerTeam}
+                  onChange={(e) => setMatchesPerTeam(Number(e.target.value))}
+                  className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
+                />
+                <p className="text-[9px] text-brand-muted mt-1">
+                  Default 3x main per tim (diundi), lalu Top 4 masuk Semifinal.
+                </p>
+              </div>
+
+              <div className="flex flex-col justify-center">
+                <label className="text-[9px] text-brand-muted uppercase block font-bold mb-1.5">
+                  PEREBUTAN JUARA 3
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setIncludeThirdPlace((prev) => !prev)}
+                  className={`w-full py-2 px-3 rounded-xl border text-[10px] font-bold uppercase text-left transition-colors cursor-pointer ${
+                    includeThirdPlace
+                      ? "bg-brand-volt/10 border-brand-volt text-brand-volt"
+                      : "bg-card border-border-main text-foreground"
+                  }`}
+                >
+                  {includeThirdPlace
+                    ? "AKTIF (ADA LAGA JUARA 3)"
+                    : "NONAKTIF (JUARA 3 BERSAMA)"}
+                </button>
+                <p className="text-[9px] text-brand-muted mt-1">
+                  Nonaktifkan untuk hemat 1 slot waktu (Juara 3 Bersama).
+                </p>
+              </div>
             </div>
           )}
 
-          {showKnockoutHint && (
-            <div className="flex items-center justify-between gap-2 bg-brand-gold/10 border border-brand-gold/30 rounded-xl px-3 py-2 text-[10px]">
-              <span className="text-foreground flex items-center gap-1.5">
-                <Lightbulb className="w-3.5 h-3.5 text-brand-gold shrink-0" />
-                {confirmedTeamCount} tim dengan Round-Robin membuat durasi per
-                game sangat singkat. Gunakan Sistem Gugur agar lebih ideal.
-              </span>
-              <button
-                type="button"
-                onClick={() => setFormat("KNOCKOUT")}
-                className="text-brand-gold font-black underline shrink-0 cursor-pointer"
-              >
-                UBAH KE GUGUR
-              </button>
-            </div>
-          )}
-        </div>
-
-        {format === "LEAGUE_KNOCKOUT" && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-subcard border border-brand-volt/30 rounded-2xl p-3.5">
+          {/* PARAMETER WAKTU SEWA & LAPANGAN */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 bg-subcard p-4 rounded-2xl border border-border-main">
             <div>
               <label className="text-[9px] text-brand-muted uppercase block font-bold">
-                MAIN PER TIM (FASE KLASEMEN)
+                SEWA (MENIT)
+              </label>
+              <input
+                type="number"
+                min={30}
+                max={720}
+                step={15}
+                value={rentalDurationMinutes}
+                onChange={(e) =>
+                  setRentalDurationMinutes(Number(e.target.value))
+                }
+                className="w-full bg-card border border-brand-volt/40 rounded-xl px-2.5 py-1.5 text-xs font-black text-brand-volt outline-none mt-1 focus:border-brand-volt transition-colors"
+              />
+            </div>
+
+            <div>
+              <label className="text-[9px] text-brand-muted uppercase block font-bold">
+                KICK-OFF AWAL
+              </label>
+              <input
+                type="time"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                className="w-full bg-card border border-border-main rounded-xl px-2 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
+              />
+            </div>
+
+            <div>
+              <label className="text-[9px] text-brand-muted uppercase block font-bold">
+                PER GAME (MNT)
+              </label>
+              <input
+                type="number"
+                min={5}
+                max={120}
+                value={matchDurationMinutes}
+                onChange={(e) =>
+                  setMatchDurationMinutes(Number(e.target.value))
+                }
+                className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
+              />
+            </div>
+
+            <div>
+              <label className="text-[9px] text-brand-muted uppercase block font-bold">
+                JEDA (MENIT)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={60}
+                value={breakMinutes}
+                onChange={(e) => setBreakMinutes(Number(e.target.value))}
+                className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
+              />
+            </div>
+
+            <div className="col-span-2 sm:col-span-1">
+              <label className="text-[9px] text-brand-muted uppercase block font-bold">
+                JML LAPANGAN
               </label>
               <input
                 type="number"
                 min={1}
-                max={Math.max(1, confirmedTeamCount - 1)}
-                value={matchesPerTeam}
-                onChange={(e) => setMatchesPerTeam(Number(e.target.value))}
+                max={10}
+                value={pitchCount}
+                onChange={(e) => setPitchCount(Number(e.target.value))}
                 className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
               />
-              <p className="text-[9px] text-brand-muted mt-1">
-                Default 3x main per tim (diundi), lalu Top 4 masuk Semifinal.
-              </p>
             </div>
 
-            <div className="flex flex-col justify-center">
-              <label className="text-[9px] text-brand-muted uppercase block font-bold mb-1.5">
-                PEREBUTAN JUARA 3
-              </label>
-              <button
-                type="button"
-                onClick={() => setIncludeThirdPlace((prev) => !prev)}
-                className={`w-full py-2 px-3 rounded-xl border text-[10px] font-bold uppercase text-left transition-colors cursor-pointer ${
-                  includeThirdPlace
-                    ? "bg-brand-volt/10 border-brand-volt text-brand-volt"
-                    : "bg-card border-border-main text-foreground"
-                }`}
-              >
-                {includeThirdPlace
-                  ? "AKTIF (ADA LAGA JUARA 3)"
-                  : "NONAKTIF (JUARA 3 BERSAMA)"}
-              </button>
-              <p className="text-[9px] text-brand-muted mt-1">
-                Nonaktifkan untuk hemat 1 slot waktu (Juara 3 Bersama).
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* PARAMETER WAKTU SEWA & LAPANGAN */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 bg-subcard p-4 rounded-2xl border border-border-main">
-          <div>
-            <label className="text-[9px] text-brand-muted uppercase block font-bold">
-              SEWA (MENIT)
-            </label>
-            <input
-              type="number"
-              min={30}
-              max={720}
-              step={15}
-              value={rentalDurationMinutes}
-              onChange={(e) => setRentalDurationMinutes(Number(e.target.value))}
-              className="w-full bg-card border border-brand-volt/40 rounded-xl px-2.5 py-1.5 text-xs font-black text-brand-volt outline-none mt-1 focus:border-brand-volt transition-colors"
-            />
-          </div>
-
-          <div>
-            <label className="text-[9px] text-brand-muted uppercase block font-bold">
-              KICK-OFF AWAL
-            </label>
-            <input
-              type="time"
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-              className="w-full bg-card border border-border-main rounded-xl px-2 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
-            />
-          </div>
-
-          <div>
-            <label className="text-[9px] text-brand-muted uppercase block font-bold">
-              PER GAME (MNT)
-            </label>
-            <input
-              type="number"
-              min={5}
-              max={120}
-              value={matchDurationMinutes}
-              onChange={(e) => setMatchDurationMinutes(Number(e.target.value))}
-              className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
-            />
-          </div>
-
-          <div>
-            <label className="text-[9px] text-brand-muted uppercase block font-bold">
-              JEDA (MENIT)
-            </label>
-            <input
-              type="number"
-              min={0}
-              max={60}
-              value={breakMinutes}
-              onChange={(e) => setBreakMinutes(Number(e.target.value))}
-              className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
-            />
-          </div>
-
-          <div className="col-span-2 sm:col-span-1">
-            <label className="text-[9px] text-brand-muted uppercase block font-bold">
-              JML LAPANGAN
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={10}
-              value={pitchCount}
-              onChange={(e) => setPitchCount(Number(e.target.value))}
-              className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
-            />
-          </div>
-
-          <div className="col-span-2 sm:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
             {matches.length > 0 && (
-              <button
-                type="button"
-                disabled={isGenerating}
-                onClick={() => onGenerate(buildPayload(false))}
-                className="w-full bg-card border border-border-main hover:border-brand-volt/40 text-foreground font-bold py-2.5 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
-              >
-                <Clock className="w-3.5 h-3.5 text-brand-volt" />
-                <span>TERAPKAN WAKTU (TANPA ACAK)</span>
-              </button>
+              <div className="col-span-2 sm:col-span-5 pt-1">
+                <button
+                  type="button"
+                  disabled={isGenerating}
+                  onClick={() => onGenerate(buildPayload(false))}
+                  className="w-full bg-card border border-border-main hover:border-brand-volt/40 text-foreground font-bold py-2.5 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  <Clock className="w-3.5 h-3.5 text-brand-volt" />
+                  <span>TERAPKAN WAKTU SAJA (TANPA ACAK ULANG)</span>
+                </button>
+              </div>
             )}
+          </div>
 
+          {/* PREVIEW MATCH LIST */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-brand-volt" />
+                PRATINJAU JADWAL ({matches.length} PERTANDINGAN)
+              </span>
+              {matches.length > 0 && (
+                <span className="text-[9px] font-bold text-yellow-500 bg-yellow-500/10 border border-yellow-500/25 px-2 py-0.5 rounded-full">
+                  DRAFT TERSIMPAN
+                </span>
+              )}
+            </div>
+
+            {matches.length > 0 ? (
+              <div className="space-y-2">
+                {matches.map((m) => (
+                  <div
+                    key={m.id}
+                    className="bg-subcard border border-border-main rounded-2xl p-3 flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 text-[10px] font-bold uppercase">
+                        <span className="text-brand-muted">
+                          #{m.matchNumber}
+                        </span>
+                        <span className="text-brand-volt">{m.round}</span>
+                        <span className="text-brand-muted flex items-center gap-1">
+                          <Clock className="w-3 h-3" /> {m.time} WIB
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 font-black text-foreground uppercase mt-1">
+                        <span className="truncate">{m.homeTeam}</span>
+                        <span className="text-brand-muted text-[10px] font-normal px-1.5 py-0.5 bg-card rounded border border-border-main">
+                          VS
+                        </span>
+                        <span className="truncate">{m.awayTeam}</span>
+                      </div>
+                    </div>
+
+                    <span className="text-[9px] bg-card text-brand-muted px-2.5 py-1 rounded-lg border border-border-main shrink-0 font-mono">
+                      {m.pitch}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="bg-subcard/50 border border-dashed border-border-main rounded-2xl p-6 text-center text-[11px] text-brand-muted">
+                Tekan tombol <b>&quot;GENERATE / ACAK JADWAL&quot;</b> di bawah
+                untuk menyusun pertandingan.
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* STICKY FOOTER (SELALU TERLIHAT DI MOBILE & DESKTOP) */}
+        <div className="shrink-0 px-5 py-3.5 sm:px-7 sm:py-4 border-t border-border-main bg-card space-y-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button
               type="button"
               disabled={isGenerating}
               onClick={() => onGenerate(buildPayload(true))}
-              className={`${
-                matches.length > 0 ? "w-full" : "sm:col-span-2 w-full"
-              } bg-card border border-brand-volt/40 hover:bg-brand-volt/10 text-foreground hover:text-brand-volt font-black py-2.5 px-4 rounded-xl text-[11px] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60`}
+              className="w-full bg-subcard hover:bg-brand-volt/10 border border-brand-volt/40 text-foreground hover:text-brand-volt font-black py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
             >
               {isGenerating ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin text-brand-volt" />
-                  <span>MENGACAK & MENYIMPAN...</span>
+                  <span>MEMPROSES JADWAL...</span>
                 </>
               ) : (
                 <>
                   <Shuffle className="w-4 h-4 text-brand-gold" />
-                  <span>ACAK / GENERATE ULANG JADWAL</span>
+                  <span>
+                    {matches.length > 0
+                      ? "ACAK ULANG JADWAL"
+                      : "GENERATE JADWAL"}
+                  </span>
                 </>
               )}
             </button>
+
+            <button
+              type="button"
+              disabled={isGenerating || matches.length === 0}
+              onClick={onRequestPublish}
+              className="w-full bg-btn-volt-bg text-btn-volt-text font-black py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:opacity-90 shadow-lg shadow-brand-volt/10 cursor-pointer disabled:opacity-50"
+            >
+              <Check className="w-4 h-4" />
+              <span>PUBLISH KE PUBLIK</span>
+            </button>
           </div>
-        </div>
-
-        {/* PREVIEW MATCH LIST */}
-        <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-brand-volt" />
-              PRATINJAU JADWAL ({matches.length} PERTANDINGAN)
-            </span>
-            {matches.length > 0 && (
-              <span className="text-[9px] font-bold text-yellow-500 bg-yellow-500/10 border border-yellow-500/25 px-2 py-0.5 rounded-full">
-                TERSIMPAN SEBAGAI DRAFT
-              </span>
-            )}
-          </div>
-
-          {matches.length > 0 ? (
-            matches.map((m) => (
-              <div
-                key={m.id}
-                className="bg-subcard border border-border-main rounded-2xl p-3 flex items-center justify-between gap-3 text-xs"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase">
-                    <span className="text-brand-muted">#{m.matchNumber}</span>
-                    <span className="text-brand-volt">{m.round}</span>
-                    <span className="text-brand-muted flex items-center gap-1">
-                      • <Clock className="w-3 h-3" /> {m.time} WIB
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 font-black text-foreground uppercase mt-1">
-                    <span className="truncate">{m.homeTeam}</span>
-                    <span className="text-brand-muted text-[10px] font-normal px-1.5 py-0.5 bg-card rounded border border-border-main">
-                      VS
-                    </span>
-                    <span className="truncate">{m.awayTeam}</span>
-                  </div>
-                </div>
-
-                <span className="text-[9px] bg-card text-brand-muted px-2.5 py-1 rounded-lg border border-border-main shrink-0 font-mono">
-                  {m.pitch}
-                </span>
-              </div>
-            ))
-          ) : (
-            <div className="bg-subcard/50 border border-dashed border-border-main rounded-2xl p-7 text-center text-[11px] text-brand-muted">
-              Klik tombol <b>"ACAK / GENERATE ULANG JADWAL"</b> di atas untuk
-              membuat susunan pertandingan.
-            </div>
-          )}
-        </div>
-
-        {/* MODAL FOOTER ACTIONS */}
-        <div className="flex flex-col sm:flex-row items-center gap-3 pt-2 border-t border-border-main">
-          <button
-            type="button"
-            disabled={isGenerating}
-            onClick={onClose}
-            className="w-full sm:w-1/2 bg-subcard text-foreground hover:bg-card font-bold py-3 rounded-xl border border-border-main text-xs cursor-pointer transition-colors disabled:opacity-50"
-          >
-            TUTUP & SIMPAN DRAFT
-          </button>
-
-          <button
-            type="button"
-            disabled={isGenerating || matches.length === 0}
-            onClick={onRequestPublish}
-            className="w-full sm:w-1/2 bg-btn-volt-bg text-btn-volt-text font-black py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:opacity-90 shadow-lg shadow-brand-volt/10 cursor-pointer disabled:opacity-50"
-          >
-            <Check className="w-4 h-4" /> PUBLISH JADWAL KE PUBLIK
-          </button>
         </div>
       </div>
     </div>

@@ -16,6 +16,31 @@ interface PlayerMatchHistoryTabProps {
   matchHistory: PlayerMatchHistoryItem[];
 }
 
+function formatMatchDateWib(rawDate?: string | Date | null): string {
+  if (!rawDate) return "";
+
+  if (typeof rawDate === "string") {
+    const dateOnlyMatch = rawDate.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (dateOnlyMatch) {
+      const [, y, m, d] = dateOnlyMatch;
+      return new Date(Number(y), Number(m) - 1, Number(d), 12, 0, 0).toLocaleDateString(
+        "id-ID",
+        { day: "2-digit", month: "short", year: "numeric" },
+      );
+    }
+  }
+
+  const parsed = new Date(rawDate);
+  if (Number.isNaN(parsed.getTime())) return "";
+
+  return parsed.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  });
+}
+
 export function PlayerMatchHistoryTab({
   matchHistory,
 }: PlayerMatchHistoryTabProps) {
@@ -105,11 +130,7 @@ export function PlayerMatchHistoryTab({
                 {m.date && (
                   <span className="inline-flex items-center gap-1 text-brand-muted">
                     <Calendar className="w-3 h-3 shrink-0" />
-                    {new Date(m.date).toLocaleDateString("id-ID", {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    })}
+                    {formatMatchDateWib(m.date)}
                   </span>
                 )}
               </div>

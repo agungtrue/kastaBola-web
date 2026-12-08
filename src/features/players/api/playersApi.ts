@@ -64,6 +64,7 @@ export interface PlayerProfileDetail {
   stats?: PlayerStatsSummary;
   matchHistory?: PlayerMatchHistoryItem[];
   isVerified?: boolean;
+  activeTeams?: []
 }
 
 export interface UpdatePlayerPayload {
@@ -75,6 +76,7 @@ export interface UpdatePlayerPayload {
   bannerUrl?: string | null;
   city?: string | null;
   bio?: string | null;
+  primaryTeamId?: string | null;
   socialMedia?: PlayerSocialMedia | null;
 }
 

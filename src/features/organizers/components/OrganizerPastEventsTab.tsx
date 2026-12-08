@@ -106,7 +106,6 @@ export function OrganizerPastEventsTab({
                 href={`/e/${evt.slug || evt.id}`}
                 className="w-full bg-subcard hover:bg-background border border-border-main hover:border-brand-gold/50 text-foreground font-black py-3 px-4 rounded-xl uppercase text-xs transition-all flex items-center justify-center gap-2 group-hover:text-brand-gold"
               >
-                <Trophy className="w-3.5 h-3.5 text-brand-gold" />
                 <span>LIHAT REKAP, SKOR & MVP</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>

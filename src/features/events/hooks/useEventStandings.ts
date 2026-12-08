@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { usePageVisibility } from "@/hooks/usePageVisibility";
 import {
   SeedKnockoutPayload,
   standingsApi,
@@ -13,14 +14,16 @@ export const standingsKeys = {
 };
 
 export function useEventStandings(eventId?: string, shouldPoll = false) {
+  const isPageVisible = usePageVisibility();
+
   return useQuery({
     queryKey: standingsKeys.detail(eventId ?? ""),
     queryFn: () => standingsApi.getStandings(eventId!),
     enabled: Boolean(eventId),
     staleTime: 5_000,
     refetchOnMount: "always",
-    refetchOnWindowFocus: true,
-    refetchInterval: shouldPoll ? 10_000 : false,
+    refetchOnWindowFocus: "always",
+    refetchInterval: shouldPoll && isPageVisible ? 10_000 : false,
     refetchIntervalInBackground: false,
   });
 }
@@ -47,13 +50,12 @@ export function useUpdateMatchScore(eventId: string) {
       queryClient.invalidateQueries({
         queryKey: ["event-schedule", eventId],
       });
-
       queryClient.invalidateQueries({
-        queryKey: ["manage-event", eventId, "schedule"]
+        queryKey: ["manage-event", eventId, "schedule"],
       });
-      queryClient.invalidateQueries({ queryKey: knockoutKeys.detail(eventId) });
-      queryClient.invalidateQueries({ queryKey: ["event-schedule", eventId] });
-      queryClient.invalidateQueries({ queryKey: publicScheduleKeys.detail(eventId) });
+      queryClient.invalidateQueries({
+        queryKey: knockoutKeys.detail(eventId),
+      });
     },
   });
 }
