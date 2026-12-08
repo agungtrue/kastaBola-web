@@ -398,7 +398,7 @@ export function TeamDetailHeader({
               </span>
               {recentForm.length > 0 ? (
                 <div className="flex items-center gap-1">
-                  {recentForm.slice(0, 5).map((res, i) => (
+                  {[...recentForm.slice(0, 5)].reverse().map((res, i) => (
                     <span
                       key={i}
                       className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-black border ${

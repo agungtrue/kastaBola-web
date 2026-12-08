@@ -77,6 +77,7 @@ export default function PlayerPublicClient() {
     nickname: "",
     position: "MF",
     dominantFoot: "RIGHT",
+    primaryTeamId: "",
     jerseyNumber: "",
     city: "",
     instagram: "",
@@ -125,11 +126,14 @@ export default function PlayerPublicClient() {
   // 1. Isi identityForm dari apiPlayer (termasuk city, bio, instagram, tiktok)
   useEffect(() => {
     if (!apiPlayer) return;
+    const resolvedPrimaryId =
+      apiPlayer.primaryTeamId || apiPlayer.team?.id || "";
     setIdentityForm({
       fullName: apiPlayer.fullName || "",
       nickname: apiPlayer.nickname || "",
       position: apiPlayer.position || "MF",
       dominantFoot: apiPlayer.dominantFoot || "RIGHT",
+      primaryTeamId: resolvedPrimaryId,
       jerseyNumber:
         apiPlayer.jerseyNumber != null ? String(apiPlayer.jerseyNumber) : "",
       city: apiPlayer.city || "",
@@ -223,13 +227,15 @@ export default function PlayerPublicClient() {
 
     const cleanInstagram = identityForm.instagram.replace(/^@+/, "").trim();
     const cleanTiktok = identityForm.tiktok.replace(/^@+/, "").trim();
+    const trimmedNickname = identityForm.nickname.trim();
 
     updatePlayerMutation.mutate(
       {
         fullName: identityForm.fullName.trim(),
-        nickname: identityForm.nickname.trim(),
+        nickname: trimmedNickname,
         position: identityForm.position,
         dominantFoot: identityForm.dominantFoot,
+        primaryTeamId: identityForm.primaryTeamId || null,
         city: identityForm.city.trim() || null,
         bio: identityForm.bio.trim() || null,
         socialMedia:
@@ -243,6 +249,10 @@ export default function PlayerPublicClient() {
       {
         onSuccess: (updated) => {
           toast.success("PROFIL PEMAIN DIPERBARUI!");
+          const nextSlug = updated?.nickname || trimmedNickname;
+          if (nextSlug && nextSlug.toLowerCase() !== slug.toLowerCase()) {
+            router.replace(`/p/${encodeURIComponent(nextSlug)}`);
+          }
         },
         onError: (err: any) => {
           const msg =
@@ -789,11 +799,7 @@ export default function PlayerPublicClient() {
                   <PlayerIdentityTab
                     value={identityForm}
                     onChange={setIdentityForm}
-                    avatarUrl={apiPlayer.avatarUrl}
-                    bannerUrl={apiPlayer.bannerUrl}
-                    token={token}
-                    onChangeAvatar={handleUpdateAvatarUrl}
-                    onChangeBanner={handleUpdateBannerUrl}
+                    activeTeams={apiPlayer.activeTeams ?? []}
                   />
                   <button
                     type="submit"

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
@@ -8,9 +8,11 @@ import {
   Users,
   Check,
   Clock,
-  UserCheck,
   UserPlus,
   X,
+  Pencil,
+  Loader2,
+  Power,
 } from "lucide-react";
 import { AddPlayerDialog } from "@/features/teams/components/AddPlayerDialog";
 import {
@@ -21,7 +23,8 @@ import {
   useRespondJoinRequest,
   useTeamJoinRequests,
   useToggleTeamRecruitment,
-} from "../hooks/useTeamMembership.ts";
+  useUpdateTeamMember,
+} from "@/features/teams/hooks/useTeamMembership.ts";
 
 interface TeamRosterTabProps {
   teamId: string;
@@ -38,12 +41,20 @@ export function TeamRosterTab({
   players,
   isOwner,
 }: TeamRosterTabProps) {
+  const router = useRouter();
+
   const { data: pendingMemberships = [] } = useTeamJoinRequests(
     teamId,
     isOwner,
   );
   const respondJoinMutation = useRespondJoinRequest(teamId);
   const toggleRecruitmentMutation = useToggleTeamRecruitment(teamId, teamSlug);
+  const updateMemberMutation = useUpdateTeamMember(teamId, teamSlug);
+
+  // State untuk edit inline nomor punggung
+  const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
+  const [numberInput, setNumberInput] = useState<string>("");
+  const [togglingStatusId, setTogglingStatusId] = useState<string | null>(null);
 
   const incomingRequests = pendingMemberships.filter(
     (m) => m.status === "PENDING_TEAM",
@@ -51,7 +62,93 @@ export function TeamRosterTab({
   const sentInvitations = pendingMemberships.filter(
     (m) => m.status === "PENDING_PLAYER",
   );
-  const router = useRouter();
+
+  // Untuk pengunjung publik hanya tampilkan pemain aktif; owner bisa melihat semua (aktif di atas, nonaktif di bawah)
+  const visiblePlayers = useMemo(() => {
+    const filtered = isOwner ? players : players.filter((p) => p.isActive);
+    return [...filtered].sort((a, b) => {
+      if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+      return (a.number || 99) - (b.number || 99);
+    });
+  }, [players, isOwner]);
+
+  // Daftar nomor punggung yang sedang dipakai pemain aktif lain (untuk validasi cepat di UI)
+  const takenNumbersMap = useMemo(() => {
+    const map = new Map<number, string>();
+    players.forEach((p) => {
+      const mId = (p as any).teamPlayerId || p.id;
+      if (p.isActive && p.number) {
+        map.set(Number(p.number), mId);
+      }
+    });
+    return map;
+  }, [players]);
+
+  const startEditNumber = (
+    e: React.MouseEvent,
+    membershipId: string,
+    currentNumber?: number | null,
+  ) => {
+    e.stopPropagation();
+    setEditingMemberId(membershipId);
+    setNumberInput(currentNumber ? String(currentNumber) : "");
+  };
+
+  const cancelEditNumber = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setEditingMemberId(null);
+    setNumberInput("");
+  };
+
+  const saveEditNumber = (e: React.FormEvent, membershipId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const trimmed = numberInput.trim();
+    const parsedNumber = trimmed === "" ? null : Number(trimmed);
+
+    if (
+      parsedNumber !== null &&
+      (!Number.isInteger(parsedNumber) ||
+        parsedNumber < 1 ||
+        parsedNumber > 99)
+    ) {
+      return;
+    }
+
+    updateMemberMutation.mutate(
+      {
+        membershipId,
+        jerseyNumber: parsedNumber,
+      },
+      {
+        onSuccess: () => {
+          setEditingMemberId(null);
+          setNumberInput("");
+        },
+      },
+    );
+  };
+
+  const handleToggleActiveStatus = (
+    e: React.MouseEvent,
+    membershipId: string,
+    currentActive: boolean,
+  ) => {
+    e.stopPropagation();
+    if (togglingStatusId) return;
+
+    setTogglingStatusId(membershipId);
+    updateMemberMutation.mutate(
+      {
+        membershipId,
+        isActive: !currentActive,
+      },
+      {
+        onSettled: () => setTogglingStatusId(null),
+      },
+    );
+  };
 
   return (
     <div className="bg-card border border-border-main rounded-3xl p-6 shadow-xl space-y-6 animate-fade-in">
@@ -62,7 +159,7 @@ export function TeamRosterTab({
           </h2>
           <p className="text-xs text-brand-muted font-mono mt-0.5">
             {isOwner
-              ? "Pemain terdaftar yang dapat dipilih saat menyusun Lineup Laga."
+              ? "Kelola nomor punggung, status aktif pemain, dan rekrutmen skuad tim."
               : "Skuad resmi terdaftar pada tim ini. Klik baris pemain untuk melihat statistik individu."}
           </p>
         </div>
@@ -122,9 +219,6 @@ export function TeamRosterTab({
                       <UserPlus className="w-4 h-4" />
                       PERMINTAAN BERGABUNG ({incomingRequests.length})
                     </span>
-                    {/* <span className="text-[10px] text-brand-muted">
-                      DAFTAR PERMINTAAN
-                    </span> */}
                   </div>
 
                   <div
@@ -265,7 +359,7 @@ export function TeamRosterTab({
           );
         })()}
 
-      {players.length === 0 ? (
+      {visiblePlayers.length === 0 ? (
         <div className="bg-subcard border border-border-main rounded-2xl p-10 text-center font-mono text-xs text-brand-muted space-y-2.5">
           <div className="w-12 h-12 rounded-2xl bg-card border border-border-main flex items-center justify-center mx-auto text-brand-muted">
             <Users className="w-6 h-6" />
@@ -288,6 +382,7 @@ export function TeamRosterTab({
                   <th className="py-3.5 px-3 sm:px-4 sticky left-0 z-20 bg-card/95 backdrop-blur-sm">
                     PEMAIN
                   </th>
+                  <th className="py-3.5 px-3 text-center">NO. PUNGGUNG</th>
                   <th className="py-3.5 px-3 text-center">POSISI</th>
                   <th className="py-3.5 px-3 text-center">MATCH</th>
                   <th className="py-3.5 px-3 text-center text-brand-gold">
@@ -306,17 +401,29 @@ export function TeamRosterTab({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-main/60 text-foreground">
-                {players.map((p) => {
+                {visiblePlayers.map((p) => {
                   const rating = calculatePlayerKprRating(p);
                   const isDefensive =
                     p.position === "GK" || p.position === "DF";
+                  const membershipId = (p as any).teamPlayerId || p.id;
+                  const isEditingThisNumber = editingMemberId === membershipId;
+                  const isTogglingThisStatus =
+                    togglingStatusId === membershipId;
+
+                  const parsedDraft = Number(numberInput);
+                  const isDraftConflict =
+                    numberInput.trim() !== "" &&
+                    Number.isInteger(parsedDraft) &&
+                    takenNumbersMap.has(parsedDraft) &&
+                    takenNumbersMap.get(parsedDraft) !== membershipId;
+
                   const playerHref = `/p/${encodeURIComponent(
                     p.nickname || p.username || p.id,
                   )}`;
 
                   return (
                     <tr
-                      key={p.id}
+                      key={membershipId}
                       role="link"
                       tabIndex={0}
                       onClick={() => router.push(playerHref)}
@@ -326,12 +433,13 @@ export function TeamRosterTab({
                           router.push(playerHref);
                         }
                       }}
-                      className="group hover:bg-card/80 active:bg-card focus-visible:outline-none focus-visible:bg-card transition-colors cursor-pointer"
+                      className={`group hover:bg-card/80 active:bg-card focus-visible:outline-none focus-visible:bg-card transition-colors cursor-pointer ${
+                        !p.isActive ? "opacity-65" : ""
+                      }`}
                     >
-                      {/* KOLOM PEMAIN (AVATAR ROUNDED-FULL + NOMOR + NAMA + VERIFIED) */}
+                      {/* KOLOM PEMAIN */}
                       <td className="py-3 px-3 sm:px-4 whitespace-nowrap sticky left-0 z-10 bg-subcard group-hover:bg-card transition-colors">
                         <div className="flex items-center gap-3">
-                          {/* AVATAR ROUNDED-FULL + BADGE NOMOR PUNGGUNG */}
                           <div className="relative shrink-0">
                             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-background border border-border-main ring-1 ring-brand-volt/25 group-hover:ring-brand-volt/60 flex items-center justify-center font-mono font-black text-xs text-brand-volt overflow-hidden transition-all shadow-sm">
                               {p.avatarUrl ? (
@@ -343,19 +451,11 @@ export function TeamRosterTab({
                                 />
                               ) : (
                                 <span className="tabular-nums">
-                                  #{p.number}
+                                  #{p.number ?? "-"}
                                 </span>
                               )}
                             </div>
 
-                            {/* PILL NOMOR PUNGGUNG (SAAT MEMAKAI AVATAR) */}
-                            {p.avatarUrl && (
-                              <span className="absolute -bottom-1 -left-1 px-1.5 py-0.5 rounded-full bg-background text-foreground border border-border-main font-mono font-black text-[9px] leading-none tabular-nums shadow">
-                                #{p.number}
-                              </span>
-                            )}
-
-                            {/* BADGE KAPTEN */}
                             {p.isCaptain && (
                               <span
                                 title="Team Captain"
@@ -366,7 +466,6 @@ export function TeamRosterTab({
                             )}
                           </div>
 
-                          {/* NAMA PANGGILAN & NAMA LENGKAP */}
                           <div className="font-sans min-w-0">
                             <div className="flex items-center gap-1.5">
                               <span className="font-bold text-xs sm:text-sm text-foreground group-hover:text-brand-volt transition-colors truncate max-w-[130px] sm:max-w-[190px]">
@@ -388,6 +487,82 @@ export function TeamRosterTab({
                             )}
                           </div>
                         </div>
+                      </td>
+
+                      {/* KOLOM NOMOR PUNGGUNG (INLINE EDITABLE UNTUK OWNER) */}
+                      <td
+                        className="py-3 px-3 text-center whitespace-nowrap"
+                        onClick={(e) => {
+                          if (isOwner) e.stopPropagation();
+                        }}
+                      >
+                        {isOwner && isEditingThisNumber ? (
+                          <form
+                            onSubmit={(e) => saveEditNumber(e, membershipId)}
+                            className="inline-flex flex-col items-center gap-1"
+                          >
+                            <div className="inline-flex items-center gap-1">
+                              <input
+                                type="number"
+                                min={1}
+                                max={99}
+                                autoFocus
+                                value={numberInput}
+                                onChange={(e) => setNumberInput(e.target.value)}
+                                placeholder="1-99"
+                                className={`w-14 px-2 py-1 rounded-lg bg-background border text-center font-mono font-black text-xs text-foreground outline-none ${
+                                  isDraftConflict
+                                    ? "border-red-500 text-red-500"
+                                    : "border-brand-volt"
+                                }`}
+                              />
+                              <button
+                                type="submit"
+                                disabled={
+                                  updateMemberMutation.isPending ||
+                                  isDraftConflict
+                                }
+                                className="p-1.5 rounded-lg bg-btn-volt-bg text-btn-volt-text disabled:opacity-40 cursor-pointer"
+                                title="Simpan Nomor"
+                              >
+                                {updateMemberMutation.isPending ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : (
+                                  <Check className="w-3 h-3" />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={cancelEditNumber}
+                                className="p-1.5 rounded-lg bg-card border border-border-main text-brand-muted hover:text-foreground cursor-pointer"
+                                title="Batal"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                            {isDraftConflict && (
+                              <span className="text-[9px] text-red-500 font-bold">
+                                Nomor dipakai!
+                              </span>
+                            )}
+                          </form>
+                        ) : isOwner ? (
+                          <button
+                            type="button"
+                            onClick={(e) =>
+                              startEditNumber(e, membershipId, p.number)
+                            }
+                            title="Klik untuk ubah nomor punggung"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-background hover:bg-card border border-border-main hover:border-brand-volt/50 font-mono font-black text-xs text-foreground tabular-nums transition-colors cursor-pointer"
+                          >
+                            <span>#{p.number ?? "-"}</span>
+                            <Pencil className="w-2.5 h-2.5 text-brand-muted" />
+                          </button>
+                        ) : (
+                          <span className="font-mono font-black text-xs text-foreground tabular-nums">
+                            #{p.number ?? "-"}
+                          </span>
+                        )}
                       </td>
 
                       {/* POSISI */}
@@ -434,18 +609,49 @@ export function TeamRosterTab({
                         </span>
                       </td>
 
-                      {/* STATUS & CHEVRON */}
+                      {/* STATUS (TOGGLEABLE UNTUK OWNER) & CHEVRON */}
                       <td className="py-3 px-3 sm:px-4 text-center whitespace-nowrap">
                         <div className="inline-flex items-center justify-center gap-2">
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold border ${
-                              p.isActive
-                                ? "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20"
-                                : "bg-card text-brand-muted border-border-main"
-                            }`}
-                          >
-                            {p.isActive ? "AKTIF" : "NONAKTIF"}
-                          </span>
+                          {isOwner ? (
+                            <button
+                              type="button"
+                              disabled={isTogglingThisStatus}
+                              onClick={(e) =>
+                                handleToggleActiveStatus(
+                                  e,
+                                  membershipId,
+                                  p.isActive,
+                                )
+                              }
+                              title={
+                                p.isActive
+                                  ? "Klik untuk nonaktifkan pemain sementara"
+                                  : "Klik untuk aktifkan kembali pemain"
+                              }
+                              className={`px-2.5 py-1 rounded-full font-mono text-[10px] font-bold border inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 ${
+                                p.isActive
+                                  ? "bg-green-500/10 hover:bg-red-500/10 text-green-600 dark:text-green-400 hover:text-red-500 border-green-500/25 hover:border-red-500/30"
+                                  : "bg-card hover:bg-emerald-500/10 text-brand-muted hover:text-emerald-500 border-border-main hover:border-emerald-500/30"
+                              }`}
+                            >
+                              {isTogglingThisStatus ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <Power className="w-3 h-3" />
+                              )}
+                              <span>{p.isActive ? "AKTIF" : "NONAKTIF"}</span>
+                            </button>
+                          ) : (
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold border ${
+                                p.isActive
+                                  ? "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20"
+                                  : "bg-card text-brand-muted border-border-main"
+                              }`}
+                            >
+                              {p.isActive ? "AKTIF" : "NONAKTIF"}
+                            </span>
+                          )}
                           <ChevronRight className="w-4 h-4 text-brand-muted/60 group-hover:text-brand-volt group-hover:translate-x-0.5 transition-all" />
                         </div>
                       </td>

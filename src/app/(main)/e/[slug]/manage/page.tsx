@@ -2,7 +2,12 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import {
+  useParams,
+  useRouter,
+  useSearchParams,
+  usePathname,
+} from "next/navigation";
 import {
   ShieldCheck,
   Check,
@@ -75,17 +80,37 @@ interface ConfirmedTeam {
 
 export default function EOManageEventPage() {
   const params = useParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const slug = params.slug as string;
 
-  const [activeTab, setActiveTab] = useState<
+  type ManageTabKey =
     | "PENDING"
     | "CONFIRMED"
     | "MANUAL_ADD"
     | "DRAWING"
     | "STANDINGS"
     | "FINANCIAL"
-    | "INFO_SETTINGS"
-  >("PENDING");
+    | "INFO_SETTINGS";
+
+  const VALID_TABS: ManageTabKey[] = [
+    "PENDING",
+    "CONFIRMED",
+    "MANUAL_ADD",
+    "DRAWING",
+    "STANDINGS",
+    "FINANCIAL",
+    "INFO_SETTINGS",
+  ];
+
+  const tabFromUrl = searchParams.get("tab")?.toUpperCase() as
+    | ManageTabKey
+    | undefined;
+  const initialTab: ManageTabKey =
+    tabFromUrl && VALID_TABS.includes(tabFromUrl) ? tabFromUrl : "PENDING";
+
+  const [activeTab, setActiveTab] = useState<ManageTabKey>(initialTab);
 
   // State Modal Pending Approval / Reject
   const [selectedItem, setSelectedItem] = useState<PendingRegistration | null>(
@@ -129,6 +154,27 @@ export default function EOManageEventPage() {
     teamName: string;
     isCustom?: boolean;
   } | null>(null);
+
+  // Sinkronisasi jika user menekan tombol Back/Forward browser
+  useEffect(() => {
+    const currentParam = searchParams.get("tab")?.toUpperCase() as
+      | ManageTabKey
+      | undefined;
+    if (
+      currentParam &&
+      VALID_TABS.includes(currentParam) &&
+      currentParam !== activeTab
+    ) {
+      setActiveTab(currentParam);
+    }
+  }, [searchParams]);
+
+  const handleTabChange = (nextTab: ManageTabKey) => {
+    setActiveTab(nextTab);
+    const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.set("tab", nextTab);
+    router.replace(`?${nextParams.toString()}`, { scroll: false });
+  };
 
   // Eksekusi hapus setelah dikonfirmasi di modal
   const handleConfirmRemoveTeam = () => {
@@ -195,6 +241,24 @@ export default function EOManageEventPage() {
     };
   }, [remoteEvent]);
 
+  const isEventLiveOrStarted = useMemo(() => {
+    if (event?.status === "LIVE" || event?.scheduleStatus === "LIVE") {
+      return true;
+    }
+    return scheduleMatches.some(
+      (m) => m.status === "LIVE" || m.status === "FINISHED",
+    );
+  }, [event?.status, event?.scheduleStatus, scheduleMatches]);
+
+  // Jika event menjadi LIVE saat user masih di tab MANUAL_ADD, otomatis pindah ke DRAWING
+  useEffect(() => {
+    if (isEventLiveOrStarted && activeTab === "MANUAL_ADD") {
+      handleTabChange("DRAWING");
+    }
+  }, [isEventLiveOrStarted, activeTab]);
+
+  // console.log({ isEventLiveOrStarted });
+
   const { hasActivePass } = useMyActiveSubscription(event.organizerId);
   // console.log({ event, remoteEvent, hasActivePass });
 
@@ -206,7 +270,8 @@ export default function EOManageEventPage() {
     ? (scheduleMatches[0] ?? null)
     : null;
 
-  const isSparingFinished = event?.status === "COMPLETED";
+  const isSparingFinished =
+    event?.status === "COMPLETED" || primarySparingMatch?.status === "FINISHED";
 
   // console.log({
   //   primarySparingMatch,
@@ -450,6 +515,18 @@ export default function EOManageEventPage() {
     closeModal();
   };
 
+  const handleOpenFieldController = () => {
+    const params = new URLSearchParams(searchParams?.toString() ?? "");
+    params.set("tab", "DRAWING");
+
+    // Opsional: simpan matchId di query agar tab DRAWING langsung membuka controller match tersebut
+    if (primarySparingMatch?.id) {
+      params.set("matchId", primarySparingMatch.id);
+    }
+
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+
   // Query pencarian tim KB + tim custom milik EO
   const { data: searchedEoTeams = [], isFetching: isSearchingTeams } =
     useSearchTeamsForEo(
@@ -513,7 +590,7 @@ export default function EOManageEventPage() {
                 </span> */}
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
+                  {/* <button
                     type="button"
                     onClick={handleToggleLockRegistration}
                     disabled={toggleLockMutation.isPending}
@@ -534,7 +611,7 @@ export default function EOManageEventPage() {
                         <LockOpen className="w-3.5 h-3.5" /> REGISTRASI BUKA
                       </>
                     )}
-                  </button>
+                  </button> */}
 
                   <Link
                     href={`/e/${event.slug}`}
@@ -693,20 +770,7 @@ export default function EOManageEventPage() {
                   {event.isPremiumUnlocked ? (
                     <button
                       type="button"
-                      onClick={() =>
-                        setSelectedMatchForScore({
-                          id: primarySparingMatch.id,
-                          matchNumber: primarySparingMatch.matchNumber,
-                          round: primarySparingMatch.round,
-                          homeTeamId: primarySparingMatch.homeTeamId,
-                          awayTeamId: primarySparingMatch.awayTeamId,
-                          homeTeam: primarySparingMatch.homeTeam,
-                          awayTeam: primarySparingMatch.awayTeam,
-                          homeScore: primarySparingMatch.homeScore,
-                          awayScore: primarySparingMatch.awayScore,
-                          status: primarySparingMatch.status,
-                        })
-                      }
+                      onClick={handleOpenFieldController}
                       className="w-full sm:w-auto bg-subcard hover:bg-card border border-brand-volt/40 text-brand-volt font-black px-4 py-3 sm:py-2.5 rounded-xl text-xs uppercase flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       BUKA FIELD CONTROLLER (PRO)
@@ -749,6 +813,25 @@ export default function EOManageEventPage() {
           </div>
         )}
 
+        {/* display ditempat yang relevan */}
+        {/* {isSparingEvent && isSparingFinished && primarySparingMatch && (
+          <div className="max-w-5xl mx-auto px-4 sm:px-8 mt-6">
+            <div className="bg-card border border-emerald-500/30 rounded-3xl p-5 sm:p-6 shadow-xl font-mono flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="text-[10px] font-black uppercase text-emerald-500 flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5" /> PERTANDINGAN SELESAI
+                </span>
+                <h2 className="text-sm sm:text-base font-black uppercase text-foreground mt-1">
+                  {primarySparingMatch.homeTeam} ({primarySparingMatch.homeScore ?? 0}) VS ({primarySparingMatch.awayScore ?? 0}) {primarySparingMatch.awayTeam}
+                </h2>
+              </div>
+              <span className="text-[10px] font-black px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+                FULL TIME (FT)
+              </span>
+            </div>
+          </div>
+        )} */}
+
         {/* Render modal Score-Only */}
         <ScoreOnlyModal
           isOpen={Boolean(basicScoreMatch)}
@@ -761,9 +844,10 @@ export default function EOManageEventPage() {
 
         {/* TABS NAVIGATION */}
         <div className="max-w-5xl mx-auto px-4 sm:px-8 mt-8 space-y-6">
-          <div className="flex border-b border-border-main font-mono text-xs gap-4 sm:gap-6 overflow-x-auto pb-1">
+          <div className="flex border-b border-border-main font-mono text-xs gap-4 sm:gap-8 overflow-x-auto pb-1">
             <button
-              onClick={() => setActiveTab("PENDING")}
+              type="button"
+              onClick={() => handleTabChange("PENDING")}
               className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
                 activeTab === "PENDING"
                   ? "text-brand-volt border-b-2 border-brand-volt"
@@ -779,7 +863,8 @@ export default function EOManageEventPage() {
             </button>
 
             <button
-              onClick={() => setActiveTab("CONFIRMED")}
+              type="button"
+              onClick={() => handleTabChange("CONFIRMED")}
               className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
                 activeTab === "CONFIRMED"
                   ? "text-brand-volt border-b-2 border-brand-volt"
@@ -789,20 +874,24 @@ export default function EOManageEventPage() {
               <span>TIM TERKONFIRMASI ({confirmedList.length})</span>
             </button>
 
-            <button
-              onClick={() => setActiveTab("MANUAL_ADD")}
-              className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-                activeTab === "MANUAL_ADD"
-                  ? "text-brand-volt border-b-2 border-brand-volt"
-                  : "text-brand-muted hover:text-foreground"
-              }`}
-            >
-              <span>INPUT MANUAL</span>
-            </button>
+            {/* SEMBUNYIKAN INPUT MANUAL SAAT EVENT LIVE */}
+            {!isEventLiveOrStarted && (
+              <button
+                type="button"
+                onClick={() => handleTabChange("MANUAL_ADD")}
+                className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === "MANUAL_ADD"
+                    ? "text-brand-volt border-b-2 border-brand-volt"
+                    : "text-brand-muted hover:text-foreground"
+                }`}
+              >
+                <span>INPUT MANUAL</span>
+              </button>
+            )}
 
-            {/* TAB BARU: JADWAL & BAGAN GENERATOR */}
             <button
-              onClick={() => setActiveTab("DRAWING")}
+              type="button"
+              onClick={() => handleTabChange("DRAWING")}
               className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
                 activeTab === "DRAWING"
                   ? "text-brand-volt border-b-2 border-brand-volt"
@@ -817,8 +906,8 @@ export default function EOManageEventPage() {
 
             <button
               type="button"
-              onClick={() => setActiveTab("STANDINGS")}
-              className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer  ${
+              onClick={() => handleTabChange("STANDINGS")}
+              className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
                 activeTab === "STANDINGS"
                   ? "text-brand-volt border-b-2 border-brand-volt"
                   : "text-brand-muted hover:text-foreground"
@@ -828,7 +917,8 @@ export default function EOManageEventPage() {
             </button>
 
             <button
-              onClick={() => setActiveTab("FINANCIAL")}
+              type="button"
+              onClick={() => handleTabChange("FINANCIAL")}
               className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
                 activeTab === "FINANCIAL"
                   ? "text-brand-volt border-b-2 border-brand-volt"
@@ -839,7 +929,8 @@ export default function EOManageEventPage() {
             </button>
 
             <button
-              onClick={() => setActiveTab("INFO_SETTINGS")}
+              type="button"
+              onClick={() => handleTabChange("INFO_SETTINGS")}
               className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
                 activeTab === "INFO_SETTINGS"
                   ? "text-brand-volt border-b-2 border-brand-volt"
@@ -1121,7 +1212,7 @@ export default function EOManageEventPage() {
           )}
 
           {/* TAB 3: DUAL-MODE MANUAL ADD */}
-          {activeTab === "MANUAL_ADD" && (
+          {activeTab === "MANUAL_ADD" && !isEventLiveOrStarted && (
             <div className="bg-card border border-border-main rounded-3xl p-6 sm:p-8 space-y-6 font-mono text-xs shadow-xl">
               <div className="flex items-center justify-between border-b border-border-main pb-4">
                 <div>

@@ -327,90 +327,157 @@ export function TeamMatchHistoryTab({
                   </div>
                 </div>
 
-                {/* SCOREBOARD ROW */}
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
-                  {/* TIM KITA */}
-                  <div className="flex items-center justify-end gap-2.5 sm:gap-3 min-w-0 text-right">
-                    <div className="min-w-0">
-                      <p className="font-black text-xs sm:text-base uppercase text-foreground truncate">
-                        {teamName}
-                      </p>
-                      <span className="font-mono text-[10px] text-brand-muted uppercase">
-                        {match.isHome ? "HOME" : "AWAY"} ({teamShortCode})
-                      </span>
-                    </div>
+                {/* SCOREBOARD ROW: HOME KIRI - SKOR TENGAH - AWAY KANAN */}
+                {(() => {
+                  const homeSide = match.isHome
+                    ? {
+                        name: teamName,
+                        shortCode: teamShortCode,
+                        logoUrl: teamLogoUrl,
+                        slug: null as string | null,
+                        score: match.myScore,
+                        penalty: match.myPenaltyScore,
+                        isOurTeam: true,
+                      }
+                    : {
+                        name: match.opponent.name,
+                        shortCode: match.opponent.shortCode,
+                        logoUrl: match.opponent.logoUrl,
+                        slug: match.opponent.publicSlug,
+                        score: match.opponentScore,
+                        penalty: match.opponentPenaltyScore,
+                        isOurTeam: false,
+                      };
 
-                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-card border border-brand-volt/40 flex items-center justify-center font-mono font-black text-xs text-brand-volt overflow-hidden shrink-0">
-                      {teamLogoUrl ? (
-                        <img
-                          src={teamLogoUrl}
-                          alt={teamName}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        teamShortCode
-                      )}
-                    </div>
-                  </div>
+                  const awaySide = match.isHome
+                    ? {
+                        name: match.opponent.name,
+                        shortCode: match.opponent.shortCode,
+                        logoUrl: match.opponent.logoUrl,
+                        slug: match.opponent.publicSlug,
+                        score: match.opponentScore,
+                        penalty: match.opponentPenaltyScore,
+                        isOurTeam: false,
+                      }
+                    : {
+                        name: teamName,
+                        shortCode: teamShortCode,
+                        logoUrl: teamLogoUrl,
+                        slug: null as string | null,
+                        score: match.myScore,
+                        penalty: match.myPenaltyScore,
+                        isOurTeam: true,
+                      };
 
-                  {/* SKOR TENGAH */}
-                  <div className="px-3.5 sm:px-5 py-2 rounded-2xl bg-card border border-border-main text-center min-w-[92px] sm:min-w-[116px]">
-                    {match.status === "SCHEDULED" ? (
-                      <span className="font-mono font-black text-xs sm:text-sm text-brand-gold">
-                        VS
-                      </span>
-                    ) : (
-                      <>
-                        <div className="font-mono font-black text-lg sm:text-2xl tracking-wider tabular-nums text-foreground">
-                          <span>{match.myScore}</span>
-                          <span className="text-brand-muted mx-1.5">-</span>
-                          <span>{match.opponentScore}</span>
-                        </div>
-                        {match.myPenaltyScore !== null &&
-                          match.opponentPenaltyScore !== null && (
-                            <div className="font-mono text-[10px] text-brand-gold font-bold">
-                              PEN ({match.myPenaltyScore} -{" "}
-                              {match.opponentPenaltyScore})
-                            </div>
+                  return (
+                    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
+                      {/* HOME TEAM (SELALU KIRI) */}
+                      <div className="flex items-center justify-end gap-2.5 sm:gap-3 min-w-0 text-right">
+                        <div className="min-w-0">
+                          {homeSide.slug ? (
+                            <Link
+                              href={`/t/${homeSide.slug}`}
+                              className="font-black text-xs sm:text-base uppercase text-foreground hover:text-brand-volt transition-colors truncate block"
+                            >
+                              {homeSide.name}
+                            </Link>
+                          ) : (
+                            <p className="font-black text-xs sm:text-base uppercase text-foreground truncate">
+                              {homeSide.name}
+                            </p>
                           )}
-                      </>
-                    )}
-                  </div>
+                          <span className="font-mono text-[10px] text-brand-muted uppercase">
+                            HOME ({homeSide.shortCode})
+                          </span>
+                        </div>
 
-                  {/* TIM LAWAN */}
-                  <div className="flex items-center justify-start gap-2.5 sm:gap-3 min-w-0 text-left">
-                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-card border border-border-main flex items-center justify-center font-mono font-black text-xs text-foreground overflow-hidden shrink-0">
-                      {match.opponent.logoUrl ? (
-                        <img
-                          src={match.opponent.logoUrl}
-                          alt={match.opponent.name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <Shield className="w-4 h-4 text-brand-muted" />
-                      )}
-                    </div>
-
-                    <div className="min-w-0">
-                      {match.opponent.publicSlug ? (
-                        <Link
-                          href={`/t/${match.opponent.publicSlug}`}
-                          className="font-black text-xs sm:text-base uppercase text-foreground hover:text-brand-volt transition-colors truncate block"
+                        <div
+                          className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-card border flex items-center justify-center font-mono font-black text-xs overflow-hidden shrink-0 ${
+                            homeSide.isOurTeam
+                              ? "border-brand-volt/40 text-brand-volt"
+                              : "border-border-main text-foreground"
+                          }`}
                         >
-                          {match.opponent.name}
-                        </Link>
-                      ) : (
-                        <p className="font-black text-xs sm:text-base uppercase text-foreground truncate">
-                          {match.opponent.name}
-                        </p>
-                      )}
-                      <span className="font-mono text-[10px] text-brand-muted uppercase">
-                        {match.isHome ? "AWAY" : "HOME"} (
-                        {match.opponent.shortCode})
-                      </span>
+                          {homeSide.logoUrl ? (
+                            <img
+                              src={homeSide.logoUrl}
+                              alt={homeSide.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : homeSide.isOurTeam ? (
+                            homeSide.shortCode
+                          ) : (
+                            <Shield className="w-4 h-4 text-brand-muted" />
+                          )}
+                        </div>
+                      </div>
+
+                      {/* SKOR TENGAH (HOME SCORE - AWAY SCORE) */}
+                      <div className="px-3.5 sm:px-5 py-2 rounded-2xl bg-card border border-border-main text-center min-w-[92px] sm:min-w-[116px]">
+                        {match.status === "SCHEDULED" ? (
+                          <span className="font-mono font-black text-xs sm:text-sm text-brand-gold">
+                            VS
+                          </span>
+                        ) : (
+                          <>
+                            <div className="font-mono font-black text-lg sm:text-2xl tracking-wider tabular-nums text-foreground">
+                              <span>{homeSide.score}</span>
+                              <span className="text-brand-muted mx-1.5">-</span>
+                              <span>{awaySide.score}</span>
+                            </div>
+                            {homeSide.penalty !== null &&
+                              awaySide.penalty !== null && (
+                                <div className="font-mono text-[10px] text-brand-gold font-bold">
+                                  PEN ({homeSide.penalty} - {awaySide.penalty})
+                                </div>
+                              )}
+                          </>
+                        )}
+                      </div>
+
+                      {/* AWAY TEAM (SELALU KANAN) */}
+                      <div className="flex items-center justify-start gap-2.5 sm:gap-3 min-w-0 text-left">
+                        <div
+                          className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-card border flex items-center justify-center font-mono font-black text-xs overflow-hidden shrink-0 ${
+                            awaySide.isOurTeam
+                              ? "border-brand-volt/40 text-brand-volt"
+                              : "border-border-main text-foreground"
+                          }`}
+                        >
+                          {awaySide.logoUrl ? (
+                            <img
+                              src={awaySide.logoUrl}
+                              alt={awaySide.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : awaySide.isOurTeam ? (
+                            awaySide.shortCode
+                          ) : (
+                            <Shield className="w-4 h-4 text-brand-muted" />
+                          )}
+                        </div>
+
+                        <div className="min-w-0">
+                          {awaySide.slug ? (
+                            <Link
+                              href={`/t/${awaySide.slug}`}
+                              className="font-black text-xs sm:text-base uppercase text-foreground hover:text-brand-volt transition-colors truncate block"
+                            >
+                              {awaySide.name}
+                            </Link>
+                          ) : (
+                            <p className="font-black text-xs sm:text-base uppercase text-foreground truncate">
+                              {awaySide.name}
+                            </p>
+                          )}
+                          <span className="font-mono text-[10px] text-brand-muted uppercase">
+                            AWAY ({awaySide.shortCode})
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
+                  );
+                })()}
 
                 {/* FOOTER: VENUE & PENCETAK GOL TIM */}
                 {(match.venueName ||

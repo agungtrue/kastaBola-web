@@ -117,7 +117,7 @@ export function useTeamDetailManager() {
     });
   }, [teamData?.players]);
 
-  console.log({ teamData, userTeams, user, isOwner })
+  // console.log({ teamData, userTeams, user, isOwner })
 
   const topPerformers = useMemo(() => {
     return [...players]

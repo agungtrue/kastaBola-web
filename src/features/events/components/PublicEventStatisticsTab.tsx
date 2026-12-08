@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   Award,
   BarChart3,
   Crown,
-  Link,
   Loader2,
   Shield,
   ShieldAlert,
@@ -407,14 +407,45 @@ export default function PublicEventStatisticsTab({
                 {rows.map((item) => {
                   const isTop1 = item.rank === 1;
                   const isMvpItem = "mvpPoints" in item;
+                  const playerHref = item.playerSlug
+                    ? `/p/${encodeURIComponent(item.playerSlug)}`
+                    : null;
+
+                  const playerCellContent = (
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-full bg-subcard border border-border-main group-hover:border-brand-volt/50 flex items-center justify-center font-black text-[10px] text-brand-volt shrink-0 overflow-hidden transition-colors">
+                        {item.avatarUrl ? (
+                          <img
+                            src={item.avatarUrl}
+                            alt={item.playerName}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          item.playerName.slice(0, 2).toUpperCase()
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-black text-foreground group-hover:text-brand-volt uppercase truncate transition-colors">
+                          {item.playerName}
+                        </p>
+                        <p className="text-[10px] text-brand-muted uppercase truncate">
+                          {item.teamName}
+                        </p>
+                        {activeCategory === "MVP" &&
+                          isMvpItem &&
+                          renderMvpChips(item)}
+                      </div>
+                    </div>
+                  );
 
                   return (
                     <tr
                       key={item.playerId}
                       className={
                         isTop1
-                          ? "bg-brand-volt/5 hover:bg-brand-volt/10"
-                          : "bg-card hover:bg-subcard/70"
+                          ? "bg-brand-volt/5 hover:bg-brand-volt/10 transition-colors"
+                          : "bg-card hover:bg-subcard/70 transition-colors"
                       }
                     >
                       <td className="py-3 px-3 text-center font-black">
@@ -429,30 +460,16 @@ export default function PublicEventStatisticsTab({
                         </span>
                       </td>
                       <td className="py-3 px-3">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-full bg-subcard border border-border-main flex items-center justify-center font-black text-[10px] text-brand-volt shrink-0 overflow-hidden">
-                            {item.avatarUrl ? (
-                              <img
-                                src={item.avatarUrl}
-                                alt={item.playerName}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              item.playerName.slice(0, 2).toUpperCase()
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="font-black text-foreground uppercase truncate">
-                              {item.playerName}
-                            </p>
-                            <p className="text-[10px] text-brand-muted uppercase truncate">
-                              {item.teamName}
-                            </p>
-                            {activeCategory === "MVP" &&
-                              isMvpItem &&
-                              renderMvpChips(item)}
-                          </div>
-                        </div>
+                        {playerHref ? (
+                          <Link
+                            href={playerHref}
+                            className="group block focus-visible:outline-none"
+                          >
+                            {playerCellContent}
+                          </Link>
+                        ) : (
+                          playerCellContent
+                        )}
                       </td>
                       {renderStatCells(item)}
                     </tr>

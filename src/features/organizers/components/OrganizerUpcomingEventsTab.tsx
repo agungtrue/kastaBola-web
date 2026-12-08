@@ -9,8 +9,6 @@ import {
   ShieldAlert,
   Camera,
   Droplets,
-  Shield,
-  Share2,
   Radio,
   ArrowRight,
   CalendarX,
@@ -26,60 +24,6 @@ export function OrganizerUpcomingEventsTab({
   events,
   organizerName,
 }: OrganizerUpcomingEventsTabProps) {
-  const handleShareEventWhatsApp = (evt: EventItem) => {
-    const eventUrl = `${window.location.origin}/e/${evt.slug || evt.id}`;
-    const isTeamEvent =
-      evt.eventType === "FEO_MATCH" || evt.eventType === "MINI_LEAGUE";
-
-    const dateFormatted = new Date(evt.eventDate).toLocaleDateString("id-ID", {
-      weekday: "long",
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-
-    const facilities = [
-      evt.includeReferee && "Wasit Resmi",
-      evt.includePhotographer && "Fotografer/Media",
-      evt.includeWater && "Air Minum",
-    ]
-      .filter(Boolean)
-      .join(", ");
-
-    const rawPrice =
-      isTeamEvent && evt.pricePerTeam && evt.pricePerTeam > 0
-        ? evt.pricePerTeam
-        : (evt.pricePerSlot ?? 0);
-
-    const displayPrice =
-      rawPrice <= 0
-        ? "GRATIS"
-        : `Rp ${rawPrice.toLocaleString("id-ID")} ${isTeamEvent ? "/ Tim" : "/ Slot"}`;
-
-    const quotaLabel = isTeamEvent
-      ? `${evt.filledSlots}/${evt.maxSlots} Tim Terdaftar`
-      : `${evt.filledSlots}/${evt.maxSlots} Slot Terisi`;
-
-    const waText = `⚽ *${evt.title.toUpperCase()}*
-Host: *${organizerName}*
-
-📍 *Venue:* ${evt.venueName}${evt.pitchName ? ` (${evt.pitchName})` : ""}
-📅 *Waktu:* ${dateFormatted} WIB (${evt.durationMinutes || 120} Menit)
-⚽ *Format:* ${evt.gameFormat || "7v7"}
-💵 *HTM:* ${displayPrice}
-👥 *Kuota:* ${quotaLabel}
-✨ *Fasilitas:* ${facilities || "Standar"}
-
-📲 *Daftar / Cek Detail di KastaBola:*
-${eventUrl}`;
-
-    window.open(
-      `https://api.whatsapp.com/send?text=${encodeURIComponent(waText)}`,
-      "_blank",
-    );
-  };
 
   if (events.length === 0) {
     return (
@@ -258,14 +202,14 @@ ${eventUrl}`;
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
 
-                <button
+                {/* <button
                   type="button"
                   onClick={() => handleShareEventWhatsApp(evt)}
                   title="Bagikan jadwal ke WhatsApp"
                   className="bg-subcard hover:bg-background border border-border-main hover:border-brand-volt/40 text-brand-muted hover:text-brand-volt p-3 rounded-xl transition-all shrink-0 cursor-pointer"
                 >
                   <Share2 className="w-4 h-4" />
-                </button>
+                </button> */}
               </div>
             </div>
           </div>

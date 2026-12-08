@@ -131,3 +131,50 @@ export function useToggleTeamRecruitment(teamId: string, teamSlug?: string) {
     },
   });
 }
+
+export function useUpdateTeamMember(teamId: string, teamSlug?: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      membershipId,
+      jerseyNumber,
+      isActive,
+      role,
+    }: {
+      membershipId: string;
+      jerseyNumber?: number | null;
+      isActive?: boolean;
+      role?: "PLAYER" | "CAPTAIN";
+    }) => {
+      const { data } = await axiosClient.patch(
+        `/teams/${teamId}/players/${membershipId}`,
+        { jerseyNumber, isActive, role },
+      );
+      return data?.data ?? data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["team"] });
+      if (teamSlug) {
+        queryClient.invalidateQueries({ queryKey: ["team", teamSlug] });
+      }
+      queryClient.invalidateQueries({ queryKey: ["teams"] });
+
+      if (variables.isActive !== undefined) {
+        toast.success(
+          variables.isActive
+            ? "Status pemain diaktifkan kembali!"
+            : "Pemain dinonaktifkan dari skuad aktif.",
+        );
+      } else {
+        toast.success("Data pemain skuad berhasil diperbarui!");
+      }
+    },
+    onError: (err: any) => {
+      const msg =
+        err?.response?.data?.message ||
+        "Gagal memperbarui data anggota skuad.";
+      toast.error(Array.isArray(msg) ? msg[0] : msg);
+    },
+  });
+}

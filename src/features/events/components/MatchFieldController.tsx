@@ -28,6 +28,7 @@ import {
   useMatchEngineMutations,
   useMatchEngineState,
 } from "../../matches/hooks/useMatchEngine";
+import { toast } from "sonner";
 
 interface MatchFieldControllerProps {
   eventId: string;
@@ -211,9 +212,44 @@ export default function MatchFieldController({
         isCaptain: r.isCaptain,
       }));
 
-    if (selectedRows.length === 0) return;
-    await saveLineups.mutateAsync({ lineups: selectedRows });
-    setMode("CONTROLLER");
+    if (selectedRows.length === 0) {
+      toast.error("Pilih minimal 1 pemain di lineup.");
+      return;
+    }
+
+    // Validasi instan di client sebelum hit API
+    const seenPlayerIds = new Set<string>();
+    const hasDuplicatePlayer = selectedRows.some((row) => {
+      if (seenPlayerIds.has(row.playerId)) return true;
+      seenPlayerIds.add(row.playerId);
+      return false;
+    });
+
+    if (hasDuplicatePlayer) {
+      toast.error(
+        "Ada pemain yang dipilih di kedua tim sekaligus. Satu pemain hanya boleh masuk ke salah satu tim.",
+        { duration: 5000 },
+      );
+      return;
+    }
+
+    try {
+      await saveLineups.mutateAsync({ lineups: selectedRows });
+      toast.success("LINEUP PERTANDINGAN DISIMPAN!");
+      setMode("CONTROLLER");
+    } catch (err: any) {
+      const rawMessage =
+        err?.response?.data?.message ||
+        err?.data?.message ||
+        err?.message ||
+        "Gagal menyimpan lineup pertandingan.";
+
+      const displayMessage = Array.isArray(rawMessage)
+        ? rawMessage[0]
+        : String(rawMessage);
+
+      toast.error(displayMessage, { duration: 5000 });
+    }
   };
 
   const handleOpenPlayerSheet = (

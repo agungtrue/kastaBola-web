@@ -28,6 +28,9 @@ export interface PublicScheduleMatchView {
   placeholderHome?: string | null;
   placeholderAway?: string | null;
   homeLogoUrl?: string | null;
+  homeTeamId?: string | null;
+  homeTeam?: string | null;
+  homeTeamSlug?: string | null;
   awayLogoUrl?: string | null;
   homeScore: number | null;
   awayScore: number | null;

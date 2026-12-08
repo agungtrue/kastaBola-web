@@ -8,12 +8,14 @@ import PublicMatchDetailModal from "./PublicMatchDetailModal";
 interface PublicEventScheduleTabProps {
   eventId?: string;
   eventScheduleStatus?: string | null;
+  eventType?: string;
 }
 
 type StageFilter = "ALL" | "GROUP" | "KNOCKOUT";
 
 export default function PublicEventScheduleTab({
   eventId,
+  eventType,
 }: PublicEventScheduleTabProps) {
   const [scheduleStageFilter, setScheduleStageFilter] =
     useState<StageFilter>("ALL");
@@ -59,7 +61,7 @@ export default function PublicEventScheduleTab({
           </div>
 
           {/* PILL SUB-FILTER FOR STAGES */}
-          {isPublished && matches.length > 0 && (
+          {isPublished && eventType !== "SPARING" && matches.length > 0 && (
             <div className="flex items-center gap-1 bg-subcard p-1 rounded-xl border border-border-main self-start sm:self-auto shrink-0">
               <button
                 type="button"
@@ -254,9 +256,13 @@ export default function PublicEventScheduleTab({
                   </div>
 
                   {/* LOCATION FOOTER */}
-                  <div className="text-[10px] text-brand-muted text-center pt-1.5 border-t border-border-main font-mono flex items-center justify-between">
+                  <div className="text-[10px] text-brand-muted pt-1.5 border-t border-border-main font-mono flex items-center justify-between">
                     <span>
-                      {isKnockout ? (
+                      {eventType === "SPARING" ? (
+                        <b className="text-brand-gold uppercase">
+                          FRIENDLY SPARING
+                        </b>
+                      ) : isKnockout ? (
                         <b className="text-brand-volt uppercase">
                           MATCH ELIMINASI
                         </b>
