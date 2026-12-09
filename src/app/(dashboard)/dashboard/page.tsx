@@ -139,7 +139,7 @@ export default function UserDashboardPage() {
                       MY TEAM
                     </h3>
                     <p className="text-xs font-mono text-brand-muted mt-2 leading-relaxed">
-                      Kelola daftar pemain, atur homeground, statistik tim, dan
+                      Kelola daftar pemain, statistik tim, dan
                       lengkapi data profil klub kamu.
                     </p>
                   </div>
