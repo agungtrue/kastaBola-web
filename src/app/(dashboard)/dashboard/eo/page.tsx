@@ -389,7 +389,7 @@ export default function ManageOrganizerPage() {
                                       href={`/e/${evt.slug}/manage`}
                                       className="flex-1 bg-btn-volt-bg text-btn-volt-text hover:opacity-90 py-2.5 px-3 rounded-xl font-black transition-opacity flex items-center justify-center gap-1.5 text-[11px] uppercase tracking-wider shadow-sm"
                                     >
-                                      <span>CONTROL ROOM</span>
+                                      <span>KELOLA EVENT</span>
                                       <ArrowRight className="w-3.5 h-3.5" />
                                     </Link>
                                   </div>

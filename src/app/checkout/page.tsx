@@ -7,6 +7,7 @@ import Logo from "@/components/Logo";
 import { BANK_DETAILS } from "@/features/checkout/types/checkout.types";
 import { useCheckoutFlow } from "@/features/checkout/hooks/useCheckout";
 import { PaymentSuccessCard } from "@/features/checkout/components/PaymentSuccessCard";
+import { PaymentVerificationPendingCard } from "@/features/checkout/components/PaymentVerificationPendingCard";
 import { ManualTransferCard } from "@/features/checkout/components/ManualTransferCard";
 import { OrderSummaryCard } from "@/features/checkout/components/OrderSummaryCard";
 
@@ -24,6 +25,7 @@ function CheckoutContent() {
     totalPrice,
     paymentStatus,
     createdInvoice,
+    isPollingCheck,
     handleConfirmTransfer,
   } = useCheckoutFlow(rawPlan, eventId, organizerId);
 
@@ -52,6 +54,19 @@ function CheckoutContent() {
         <div className="lg:col-span-7 space-y-6">
           {paymentStatus === "SUCCESS" ? (
             <PaymentSuccessCard planName={plan.name} />
+          ) : paymentStatus === "VERIFYING" ? (
+            <PaymentVerificationPendingCard
+              invoice={createdInvoice}
+              planName={plan.name}
+              totalPrice={totalPrice}
+              isPollingCheck={isPollingCheck}
+              onContactAdminWA={() => {
+                const msg = encodeURIComponent(
+                  `Halo Admin KastaBola, saya sudah transfer untuk Invoice *${createdInvoice?.invoiceNumber || ""}* (${plan.name}) sebesar *Rp ${totalPrice.toLocaleString("id-ID")}*. Mohon dibantu konfirmasi ya.`,
+                );
+                window.open(`https://wa.me/6281234567890?text=${msg}`, "_blank");
+              }}
+            />
           ) : (
             <ManualTransferCard
               bankDetails={BANK_DETAILS}

@@ -1,17 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  MY_ACTIVE_SUBS_KEY,
+  MY_INVOICES_KEY,
   useCreateCheckout,
   useSubscriptionPlans,
 } from "@/features/subscriptions/hooks/useSubscriptions";
 import {
+  subscriptionsApi,
   SubscriptionInvoice,
   SubscriptionPlan,
 } from "@/features/subscriptions/api/subscriptionsApi";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
+import { usePageVisibility } from "@/hooks/usePageVisibility";
 import {
   PLANS,
   PaymentStatus,
@@ -25,6 +30,8 @@ export function useCheckoutFlow(
   organizerId?: string | null,
 ) {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const isVisible = usePageVisibility();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   const { data: apiPlans = [], isLoading: isPlansLoading } =
@@ -76,6 +83,44 @@ export function useCheckoutFlow(
     ? Number(createdInvoice.amount ?? plan.price)
     : plan.price + uniqueCode;
 
+  // ==================== POLLING STATUS INVOICE ====================
+  const { data: polledInvoices, isFetching: isPollingCheck } = useQuery({
+    queryKey: [...MY_INVOICES_KEY, "polling", createdInvoice?.id],
+    queryFn: () => subscriptionsApi.getMyInvoices(),
+    enabled: Boolean(
+      isAuthenticated && createdInvoice?.id && paymentStatus === "VERIFYING",
+    ),
+    refetchInterval:
+      paymentStatus === "VERIFYING" && isVisible ? 4000 : false,
+    refetchOnWindowFocus: true,
+  });
+
+  useEffect(() => {
+    if (!polledInvoices || !createdInvoice?.id) return;
+
+    const latestInvoice = polledInvoices.find(
+      (inv) => inv.id === createdInvoice.id,
+    );
+    if (!latestInvoice) return;
+
+    const status = latestInvoice.status?.toUpperCase();
+    if (status === "PAID" || status === "CONFIRMED" || status === "APPROVED") {
+      setCreatedInvoice(latestInvoice);
+      setPaymentStatus("SUCCESS");
+      queryClient.invalidateQueries({ queryKey: MY_INVOICES_KEY });
+      queryClient.invalidateQueries({
+        queryKey: MY_ACTIVE_SUBS_KEY(organizerId ?? undefined),
+      });
+      queryClient.invalidateQueries({ queryKey: ["manage-event"] });
+      toast.success("Pembayaran telah diterima & paket Anda sudah aktif!");
+    } else if (status === "REJECTED" || status === "CANCELLED") {
+      setPaymentStatus("PENDING");
+      toast.error(
+        "Invoice ditolak atau dibatalkan oleh Admin. Silakan hubungi Admin.",
+      );
+    }
+  }, [polledInvoices, createdInvoice?.id, organizerId, queryClient]);
+
   const handleConfirmTransfer = () => {
     if (!isAuthenticated) {
       toast.error("Silakan login terlebih dahulu untuk membuat invoice.");
@@ -105,9 +150,9 @@ export function useCheckoutFlow(
       {
         onSuccess: (invoice) => {
           setCreatedInvoice(invoice);
-          setPaymentStatus("SUCCESS");
+          setPaymentStatus("VERIFYING");
           toast.success(
-            `Invoice ${invoice.invoiceNumber} berhasil dibuat! Silakan konfirmasi ke Admin.`,
+            `Invoice ${invoice.invoiceNumber} dibuat! Sedang diproses oleh System / Admin.`,
           );
         },
         onError: (err: any) => {
@@ -127,6 +172,7 @@ export function useCheckoutFlow(
     totalPrice,
     paymentStatus,
     createdInvoice,
+    isPollingCheck,
     handleConfirmTransfer,
   };
 }

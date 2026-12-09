@@ -204,7 +204,11 @@ export interface PublishScheduleResponse {
   matches: ScheduledMatchItem[];
 }
 
-export type ScheduleStatusType = "NONE" | "NOT_GENERATED" | "DRAFT" | "PUBLISHED";
+export type ScheduleStatusType =
+  | "NONE"
+  | "NOT_GENERATED"
+  | "DRAFT"
+  | "PUBLISHED";
 
 export type DrawFormat =
   | "ROUND_ROBIN"
@@ -289,6 +293,17 @@ export const manageEventApi = {
     return data.data;
   },
 
+  cancelEvent: async (
+    eventId: string,
+    reason?: string,
+  ): Promise<ManageEventDetail> => {
+    const { data } = await axiosClient.patch<ApiResponse<ManageEventDetail>>(
+      `/events/${eventId}/cancel`,
+      { reason },
+    );
+    return data.data;
+  },
+
   searchTeams: async (query: string): Promise<RegisteredTeamSearch[]> => {
     const { data } = await axiosClient.get<ApiResponse<RegisteredTeamSearch[]>>(
       "/teams",
@@ -308,9 +323,7 @@ export const manageEventApi = {
     return data?.data ?? [];
   },
 
-  publishSchedule: async (
-    eventId: string,
-  ): Promise<EventScheduleResponse> => {
+  publishSchedule: async (eventId: string): Promise<EventScheduleResponse> => {
     const { data } = await axiosClient.patch<
       ApiResponse<EventScheduleResponse>
     >(`/events/${eventId}/schedule/publish`);
@@ -402,10 +415,9 @@ export const manageEventApi = {
     eventId: string,
     payload: GenerateSchedulePayload,
   ): Promise<EventScheduleResponse[]> => {
-    const { data } = await axiosClient.post<ApiResponse<EventScheduleResponse[]>>(
-      `/events/${eventId}/schedule/generate`,
-      payload,
-    );
+    const { data } = await axiosClient.post<
+      ApiResponse<EventScheduleResponse[]>
+    >(`/events/${eventId}/schedule/generate`, payload);
     return data?.data ?? [];
   },
   getScheduleDraft: async (eventId: string): Promise<EventScheduleResponse> => {

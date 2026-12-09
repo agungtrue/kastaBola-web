@@ -670,7 +670,7 @@ export default function EOManageProfilePage() {
                             href={`/e/${eventIdentifier}/manage`}
                             className="bg-subcard border border-border-main hover:border-brand-volt/40 text-brand-volt px-4 py-2.5 rounded-xl font-bold flex items-center gap-1.5 transition-colors"
                           >
-                            <span>CONTROL ROOM</span>
+                            <span>KELOLA EVENT</span>
                             <ArrowRight className="w-4 h-4" />
                           </Link>
                         </div>
