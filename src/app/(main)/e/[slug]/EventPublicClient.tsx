@@ -314,7 +314,7 @@ export default function EventPublicClient() {
     ? event.registeredTeams?.find(
         (t) =>
           t.name.trim().toLowerCase() ===
-          (primaryScheduleMatch.home || '').trim().toLowerCase(),
+          (primaryScheduleMatch.home || "").trim().toLowerCase(),
       )
     : null;
 
@@ -653,30 +653,28 @@ export default function EventPublicClient() {
             </button>
 
             {showStandingsTab && (
-              <>
-                <button
-                  onClick={() => setActiveTab("STANDINGS")}
-                  className={`pb-3 font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                    activeTab === "STANDINGS"
-                      ? "text-brand-volt border-b-2 border-brand-volt"
-                      : "text-brand-muted hover:text-foreground"
-                  }`}
-                >
-                  <span>KLASEMEN GRUP</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab("STATS")}
-                  className={`pb-3 font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                    activeTab === "STATS"
-                      ? "text-brand-volt border-b-2 border-brand-volt"
-                      : "text-brand-muted hover:text-foreground"
-                  }`}
-                >
-                  <span>STATISTIK</span>
-                </button>
-              </>
+              <button
+                onClick={() => setActiveTab("STANDINGS")}
+                className={`pb-3 font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                  activeTab === "STANDINGS"
+                    ? "text-brand-volt border-b-2 border-brand-volt"
+                    : "text-brand-muted hover:text-foreground"
+                }`}
+              >
+                <span>KLASEMEN GRUP</span>
+              </button>
             )}
+
+            <button
+              onClick={() => setActiveTab("STATS")}
+              className={`pb-3 font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                activeTab === "STATS"
+                  ? "text-brand-volt border-b-2 border-brand-volt"
+                  : "text-brand-muted hover:text-foreground"
+              }`}
+            >
+              <span>STATISTIK</span>
+            </button>
 
             {/* <button
               onClick={() => setActiveTab("BRACKET")}
@@ -1057,7 +1055,10 @@ export default function EventPublicClient() {
 
         {/* TAB 2: JADWAL & HASIL MATCH (IMPROVED STAGE FLOW) */}
         {activeTab === "SCHEDULE" && (
-          <PublicEventScheduleTab eventId={event?.id} eventType={event?.eventType} />
+          <PublicEventScheduleTab
+            eventId={event?.id}
+            eventType={event?.eventType}
+          />
         )}
 
         {/* TAB 3: KLASEMEN GRUP */}
