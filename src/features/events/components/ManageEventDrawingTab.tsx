@@ -36,6 +36,8 @@ export interface ManageScheduleMatchItem {
   awayTeam: string;
   homeTeamId?: string | null;
   awayTeamId?: string | null;
+  homeLogoUrl?: string | null;
+  awayLogoUrl?: string | null;
   homeScore?: number | null;
   awayScore?: number | null;
   status: string;
@@ -115,8 +117,7 @@ export default function ManageEventDrawingTab({
                   const isMatchReadyToScore = Boolean(
                     m.homeTeamId && m.awayTeamId,
                   );
-                  const hasScore =
-                    m.status === "LIVE" || isMatchFinished;
+                  const hasScore = m.status === "LIVE" || isMatchFinished;
 
                   return (
                     <div
@@ -364,27 +365,37 @@ export default function ManageEventDrawingTab({
                   const isMatchReadyToScore =
                     event.scheduleStatus === "PUBLISHED" &&
                     Boolean(m.homeTeamId && m.awayTeamId);
-                  const hasScore =
-                    m.status === "LIVE" || isMatchFinished;
+                  const hasScore = m.status === "LIVE" || isMatchFinished;
+
+                  const homeLogo =
+                    m.homeLogoUrl ||
+                    null;
+                  const awayLogo =
+                    m.awayLogoUrl ||
+                    null;
+                  const homeName = m.homeTeam || "TBD";
+                  const awayName = m.awayTeam || "TBD";
 
                   return (
                     <div
                       key={m.id}
-                      className={`bg-subcard border rounded-2xl p-4 space-y-2.5 flex flex-col justify-between transition-colors ${
+                      className={`bg-subcard border rounded-3xl p-4 sm:p-5 space-y-3.5 flex flex-col justify-between shadow-sm transition-colors font-mono ${
                         m.status === "LIVE"
-                          ? "border-brand-volt/60"
+                          ? "border-brand-volt/60 bg-brand-volt/[0.03]"
                           : isMatchFinished
                             ? "border-emerald-500/30"
                             : "border-border-main"
                       }`}
                     >
-                      <div>
-                        <div className="flex justify-between items-center text-[10px] text-brand-muted border-b border-border-main pb-2 gap-2">
-                          <span className="text-brand-volt font-bold uppercase truncate">
+                      <div className="space-y-3.5">
+                        {/* HEADER: MATCH NUMBER, ROUND, TIME & STATUS */}
+                        <div className="flex items-center justify-between gap-2 text-[10px] text-brand-muted border-b border-border-main pb-2.5">
+                          <span className="text-brand-volt font-black uppercase truncate">
                             #{m.matchNumber} • {m.round}
                           </span>
+
                           <div className="flex items-center gap-1.5 shrink-0">
-                            <span>
+                            <span className="font-bold">
                               {m.time} WIB
                               {scheduleTimeSummary &&
                               scheduleTimeSummary.pitchCount > 1
@@ -393,11 +404,11 @@ export default function ManageEventDrawingTab({
                             </span>
                             {event.scheduleStatus === "PUBLISHED" && (
                               <span
-                                className={`px-1.5 py-0.5 rounded font-black text-[9px] uppercase ${
+                                className={`px-2 py-0.5 rounded-full font-black text-[9px] uppercase tracking-wider ${
                                   m.status === "LIVE"
-                                    ? "bg-brand-volt/15 text-brand-volt animate-pulse"
+                                    ? "bg-brand-volt/15 text-brand-volt border border-brand-volt/30 animate-pulse"
                                     : isMatchFinished
-                                      ? "bg-emerald-500/15 text-emerald-500 dark:text-emerald-400"
+                                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25"
                                       : "bg-card text-brand-muted border border-border-main"
                                 }`}
                               >
@@ -407,32 +418,64 @@ export default function ManageEventDrawingTab({
                           </div>
                         </div>
 
-                        <div className="flex justify-between items-center text-xs font-bold pt-3">
-                          <span className="text-foreground uppercase truncate max-w-[38%]">
-                            {m.homeTeam}
-                          </span>
-
-                          {hasScore ? (
-                            <span className="text-brand-volt font-black text-xs px-2.5 py-1 bg-card rounded-lg border border-brand-volt/30 tracking-wider">
-                              {m.homeScore ?? 0} : {m.awayScore ?? 0}
+                        {/* MATCHUP: HOME LOGO + NAME | SCORE / VS | AWAY NAME + LOGO */}
+                        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3">
+                          {/* Home Team */}
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-card border border-border-main ring-1 ring-brand-gold/20 overflow-hidden flex items-center justify-center shrink-0 text-[10px] font-black text-brand-gold">
+                              {homeLogo ? (
+                                <img
+                                  src={homeLogo}
+                                  alt={homeName}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                homeName.slice(0, 2).toUpperCase()
+                              )}
+                            </div>
+                            <span className="font-black text-foreground uppercase text-[11px] sm:text-xs leading-tight line-clamp-2">
+                              {homeName}
                             </span>
-                          ) : (
-                            <span className="text-brand-muted text-[10px] px-2 py-0.5 bg-card rounded border border-border-main">
-                              VS
-                            </span>
-                          )}
+                          </div>
 
-                          <span className="text-foreground uppercase truncate max-w-[38%] text-right">
-                            {m.awayTeam}
-                          </span>
+                          {/* Center Score / VS Badge */}
+                          <div className="shrink-0 flex items-center justify-center">
+                            {hasScore ? (
+                              <span className="text-brand-volt font-black text-xs sm:text-sm px-2.5 sm:px-3 py-1 bg-card rounded-xl border border-brand-volt/30 tracking-wider tabular-nums shadow-inner">
+                                {m.homeScore ?? 0} : {m.awayScore ?? 0}
+                              </span>
+                            ) : (
+                              <span className="text-brand-muted font-bold text-[10px] px-2.5 py-1 bg-card rounded-lg border border-border-main">
+                                VS
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Away Team */}
+                          <div className="flex items-center justify-end gap-2 min-w-0">
+                            <span className="font-black text-foreground uppercase text-[11px] sm:text-xs leading-tight line-clamp-2 text-right">
+                              {awayName}
+                            </span>
+                            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-card border border-border-main ring-1 ring-brand-gold/20 overflow-hidden flex items-center justify-center shrink-0 text-[10px] font-black text-brand-gold">
+                              {awayLogo ? (
+                                <img
+                                  src={awayLogo}
+                                  alt={awayName}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                awayName.slice(0, 2).toUpperCase()
+                              )}
+                            </div>
+                          </div>
                         </div>
                       </div>
 
                       {/* FOOTER AKSI INPUT SKOR EO */}
                       {event.scheduleStatus === "PUBLISHED" && (
-                        <div className="pt-2.5 border-t border-border-main">
+                        <div className="pt-3 border-t border-border-main">
                           {isMatchFinished ? (
-                            <div className="w-full py-2 px-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
+                            <div className="w-full py-2.5 px-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
                               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                               <span>PERTANDINGAN SELESAI</span>
                             </div>
@@ -440,9 +483,9 @@ export default function ManageEventDrawingTab({
                             <div className="grid grid-cols-2 gap-2">
                               <Link
                                 href={`/e/${eventSlug}/manage/match/${m.id}`}
-                                className="py-2 px-2.5 rounded-xl bg-btn-volt-bg text-btn-volt-text text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 hover:opacity-90 transition-opacity"
+                                className="py-2.5 px-3 rounded-xl bg-btn-volt-bg text-btn-volt-text text-[10px] sm:text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity shadow-sm"
                               >
-                                MATCH ENGINE
+                                <span>MATCH ENGINE</span>
                               </Link>
                               <button
                                 type="button"
@@ -460,16 +503,16 @@ export default function ManageEventDrawingTab({
                                     status: m.status,
                                   })
                                 }
-                                className="py-2 px-2.5 rounded-xl bg-brand-volt/10 border border-brand-volt/30 text-brand-volt text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 hover:bg-brand-volt/20 transition-colors cursor-pointer"
+                                className="py-2.5 px-3 rounded-xl bg-brand-volt/10 border border-brand-volt/30 text-brand-volt text-[10px] sm:text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 hover:bg-brand-volt/20 transition-colors cursor-pointer"
                               >
-                                SKOR CEPAT
+                                <span>SKOR CEPAT</span>
                               </button>
                             </div>
                           ) : (
-                            <span className="text-[10px] text-brand-muted italic flex items-center gap-1">
-                              <Lock className="w-3 h-3" /> Menunggu hasil babak
-                              sebelumnya
-                            </span>
+                            <div className="w-full py-2 px-3 rounded-xl bg-card/60 border border-border-main text-[10px] text-brand-muted italic flex items-center justify-center gap-1.5">
+                              <Lock className="w-3 h-3 shrink-0" />
+                              <span>Menunggu hasil babak sebelumnya</span>
+                            </div>
                           )}
                         </div>
                       )}

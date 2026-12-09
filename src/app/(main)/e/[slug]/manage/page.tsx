@@ -26,6 +26,8 @@ import {
   Lock,
   Clock,
   UserPlus,
+  XCircle,
+  Phone,
 } from "lucide-react";
 import { toast } from "sonner";
 import Header from "@/components/Header";
@@ -63,6 +65,7 @@ interface PendingRegistration {
   captainName: string;
   contactPhone: string;
   registeredAt: string;
+  logoUrl: string;
   notes?: string;
 }
 
@@ -70,6 +73,7 @@ interface ConfirmedTeam {
   id: string;
   teamId?: string | null;
   teamName: string;
+  publicSlug: string;
   logoUrl?: string;
   captainName: string;
   contactPhone: string;
@@ -119,6 +123,8 @@ export default function EOManageEventPage() {
   const [modalAction, setModalAction] = useState<"APPROVE" | "REJECT" | null>(
     null,
   );
+
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
 
   // State untuk Modal Roster Tim Custom
   const [rosterModalTeam, setRosterModalTeam] = useState<{
@@ -207,6 +213,7 @@ export default function EOManageEventPage() {
     manualAddMutation,
     removeConfirmedMutation,
     toggleLockMutation,
+    cancelEventMutation,
     saveDraftMutation,
   } = useManageEventMutations(slug, remoteEvent?.event?.id);
 
@@ -283,38 +290,78 @@ export default function EOManageEventPage() {
 
   // Mapping daftar Pending & Confirmed dari API
   const pendingList: PendingRegistration[] = useMemo(() => {
-    // console.log({ pendingList: event })
     if (!event?.registrations) return [];
+
     return event.registrations
       .filter((r) => r.status === "PENDING")
-      .map((r: EventRegistrationItem) => ({
-        id: r.id,
-        bookingCode: r.bookingCode,
-        teamName: r.team?.name,
-        logoUrl: r.team?.logoUrl ?? undefined,
-        captainName: r.registeredBy?.fullName,
-        contactPhone: r.registeredBy?.phone,
-        registeredAt: r.createdAt,
-        notes: r.notes ?? undefined,
-      }));
+      .map((r: EventRegistrationItem) => {
+        const activeCaptain = r.team?.teamPlayers?.find(
+          (tp) => tp.isActive && tp.role === "CAPTAIN",
+        );
+
+        const resolvedCaptainName =
+          activeCaptain?.player?.fullName ||
+          activeCaptain?.player?.nickname ||
+          r.team?.captainName ||
+          r.registeredBy?.fullName ||
+          "-";
+
+        const resolvedContactPhone =
+          activeCaptain?.player?.customer?.phoneNumber ||
+          r.team?.captainPhone ||
+          r.registeredBy?.phoneNumber ||
+          undefined;
+
+        return {
+          id: r.id,
+          bookingCode: r.bookingCode,
+          teamName: r.team?.name,
+          logoUrl: r.team?.logoUrl ?? undefined,
+          captainName: resolvedCaptainName,
+          contactPhone: resolvedContactPhone,
+          registeredAt: r.createdAt,
+          notes: r.notes ?? undefined,
+        };
+      });
   }, [event]);
 
   const confirmedList: ConfirmedTeam[] = useMemo(() => {
-    // console.log({ confirmedList: event })
     if (!event?.registrations) return [];
+
     return event.registrations
       .filter((r) => r.status === "CONFIRMED")
-      .map((r: EventRegistrationItem) => ({
-        id: r.id,
-        teamId: r.teamId,
-        teamName: r.team?.name,
-        logoUrl: r.team?.logoUrl ?? undefined,
-        captainName: r.registeredBy?.fullName,
-        contactPhone: r.registeredBy?.phone,
-        confirmedAt: r.updatedAt,
-        paidAmount: r.paidAmount ?? event.pricePerTeam,
-        isCustom: r.team?.teamType === "CUSTOM_TEMP",
-      }));
+      .map((r: EventRegistrationItem) => {
+        const activeCaptain = r.team?.teamPlayers?.find(
+          (tp) => tp.isActive && tp.role === "CAPTAIN",
+        );
+
+        const resolvedCaptainName =
+          activeCaptain?.player?.fullName ||
+          activeCaptain?.player?.nickname ||
+          r.team?.captainName ||
+          r.registeredBy?.fullName ||
+          "-";
+
+        const resolvedContactPhone =
+          activeCaptain?.player?.customer?.phone ||
+          activeCaptain?.player?.customer?.phoneNumber ||
+          r.team?.captainPhone ||
+          r.registeredBy?.phone ||
+          undefined;
+
+        return {
+          id: r.id,
+          teamId: r.teamId,
+          teamName: r.team?.name,
+          publicSlug: r.team?.publicSlug,
+          logoUrl: r.team?.logoUrl ?? undefined,
+          captainName: resolvedCaptainName,
+          contactPhone: resolvedContactPhone,
+          confirmedAt: r.updatedAt,
+          paidAmount: r.paidAmount ?? event.pricePerTeam,
+          isCustom: r.team?.teamType === "CUSTOM_TEMP",
+        };
+      });
   }, [event]);
 
   const invitedList = useMemo(() => {
@@ -527,6 +574,17 @@ export default function EOManageEventPage() {
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
+  const handleCancelEvent = () => {
+    if (
+      !window.confirm(
+        "Yakin ingin membatalkan event ini? Tindakan ini tidak dapat dibatalkan.",
+      )
+    ) {
+      return;
+    }
+    cancelEventMutation.mutate();
+  };
+
   // Query pencarian tim KB + tim custom milik EO
   const { data: searchedEoTeams = [], isFetching: isSearchingTeams } =
     useSearchTeamsForEo(
@@ -584,42 +642,61 @@ export default function EOManageEventPage() {
           {/* 2. CONTROL BAR & EVENT TITLE INFO */}
           <div className="pt-5 pb-6 px-4 sm:px-8">
             <div className="max-w-5xl mx-auto space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 font-mono">
-                {/* <span className="text-[10px] font-bold uppercase tracking-widest bg-brand-volt/10 text-brand-volt px-3 py-1 rounded-full border border-brand-volt/20 inline-flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5" /> EO CONTROL ROOM
-                </span> */}
+              <div className="w-full font-mono">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2">
+                  {(event.status === "DRAFT" ||
+                    event.status === "PUBLISHED") && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleToggleLockRegistration}
+                        disabled={
+                          toggleLockMutation.isPending ||
+                          cancelEventMutation.isPending
+                        }
+                        className={`w-full sm:w-auto justify-center text-[11px] sm:text-xs px-3 py-2 sm:py-1.5 rounded-xl border font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 ${
+                          event.isRegistrationLocked
+                            ? "bg-red-500/10 text-red-500 dark:text-red-400 border-red-500/20"
+                            : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                        }`}
+                      >
+                        {toggleLockMutation.isPending ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                        ) : event.isRegistrationLocked ? (
+                          <>
+                            <Lock className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">REGIS DIKUNCI</span>
+                          </>
+                        ) : (
+                          <>
+                            <LockOpen className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">REGISTRASI BUKA</span>
+                          </>
+                        )}
+                      </button>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {/* <button
-                    type="button"
-                    onClick={handleToggleLockRegistration}
-                    disabled={toggleLockMutation.isPending}
-                    className={`text-xs px-3 py-1.5 rounded-xl border font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 ${
-                      event.isRegistrationLocked
-                        ? "bg-red-500/10 text-red-500 dark:text-red-400 border-red-500/20"
-                        : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                    }`}
-                  >
-                    {toggleLockMutation.isPending ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : event.isRegistrationLocked ? (
-                      <>
-                        <Lock className="w-3.5 h-3.5" /> REGISTRASI DIKUNCI
-                      </>
-                    ) : (
-                      <>
-                        <LockOpen className="w-3.5 h-3.5" /> REGISTRASI BUKA
-                      </>
-                    )}
-                  </button> */}
+                      <button
+                        type="button"
+                        onClick={() => setIsCancelModalOpen(true)}
+                        disabled={
+                          cancelEventMutation.isPending ||
+                          toggleLockMutation.isPending
+                        }
+                        className="w-full sm:w-auto justify-center text-[11px] sm:text-xs px-3 py-2 sm:py-1.5 rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-500 dark:text-red-400 font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        <XCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">BATALKAN EVENT</span>
+                      </button>
+                    </>
+                  )}
 
                   <Link
                     href={`/e/${event.slug}`}
                     target="_blank"
-                    className="text-xs text-brand-muted hover:text-brand-volt flex items-center gap-1.5 transition-colors bg-subcard px-3 py-1.5 rounded-xl border border-border-main hover:border-brand-volt/40 font-bold"
+                    className="col-span-2 sm:col-span-1 w-full sm:w-auto justify-center text-[11px] sm:text-xs text-brand-muted hover:text-brand-volt flex items-center gap-1.5 transition-colors bg-subcard px-3 py-2 sm:py-1.5 rounded-xl border border-border-main hover:border-brand-volt/40 font-bold"
                   >
                     <span>LIHAT PUBLIK</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                   </Link>
                 </div>
               </div>
@@ -1015,54 +1092,102 @@ export default function EOManageEventPage() {
 
               {/* DAFTAR PENDAFTAR YANG SUDAH KONFIRMASI / MENUNGGU VERIFIKASI BAYAR EO */}
               {pendingList.length > 0
-                ? pendingList.map((item) => (
-                    <div
-                      key={item.id}
-                      className="bg-card border border-border-main rounded-3xl p-5 space-y-4 shadow-md"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border-main pb-3">
-                        <div>
-                          <span className="text-[10px] text-brand-muted font-bold block">
-                            {/* KODE: {item.bookingCode} */}
-                          </span>
-                          <h3 className="font-black text-base text-foreground uppercase">
-                            {item.teamName}
-                          </h3>
-                          <p className="text-[11px] text-brand-muted">
-                            Kapten: {item.captainName} ({item.contactPhone})
-                          </p>
-                        </div>
-                        <span className="text-[10px] bg-brand-gold/10 text-brand-gold border border-brand-gold/20 px-2.5 py-1 rounded-full font-bold">
-                          PENDING
-                        </span>
-                      </div>
+                ? pendingList.map((item) => {
+                    const cleanWaNumber = (item.contactPhone || "")
+                      .replace(/\D/g, "")
+                      .replace(/^0/, "62");
 
-                      <div className="flex items-center justify-between gap-2">
-                        <a
-                          href={`https://api.whatsapp.com/send?phone=${item.contactPhone}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="bg-subcard border border-border-main text-green-600 dark:text-green-400 px-3 py-2 rounded-xl flex items-center gap-1.5 font-bold hover:bg-card transition-colors"
-                        >
-                          <MessageCircle className="w-3.5 h-3.5" /> CHAT WA
-                        </a>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => openActionModal(item, "REJECT")}
-                            className="bg-red-500/10 text-red-500 dark:text-red-400 border border-red-500/20 px-3.5 py-2 rounded-xl font-bold hover:bg-red-500/20 transition-colors cursor-pointer"
-                          >
-                            TOLAK
-                          </button>
-                          <button
-                            onClick={() => openActionModal(item, "APPROVE")}
-                            className="bg-btn-volt-bg text-btn-volt-text px-4 py-2 rounded-xl font-black flex items-center gap-1 hover:opacity-90 transition-opacity cursor-pointer"
-                          >
-                            <Check className="w-4 h-4" /> APPROVE
-                          </button>
+                    return (
+                      <div
+                        key={item.id}
+                        className="bg-card border border-border-main hover:border-brand-volt/40 rounded-3xl p-4 sm:p-5 space-y-4 shadow-md transition-colors font-mono"
+                      >
+                        <div className="flex items-start justify-between gap-3 border-b border-border-main pb-3.5">
+                          <div className="flex items-center gap-3 min-w-0">
+                            {/* Logo Klub Rounded */}
+                            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-subcard border border-border-main overflow-hidden flex items-center justify-center shrink-0">
+                              {item.logoUrl ? (
+                                <img
+                                  src={item.logoUrl}
+                                  alt={item.teamName || "Logo Tim"}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <span className="text-xs sm:text-sm font-black text-brand-volt uppercase">
+                                  {(item.teamName || "TM").slice(0, 2)}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="min-w-0 space-y-1">
+                              {item.bookingCode && (
+                                <span className="text-[10px] text-brand-muted font-bold block">
+                                  KODE: {item.bookingCode}
+                                </span>
+                              )}
+                              <h3 className="font-black text-sm sm:text-base text-foreground uppercase truncate">
+                                {item.teamName}
+                              </h3>
+                              <p className="text-[11px] text-brand-muted truncate">
+                                Kapten:{" "}
+                                <span className="text-foreground font-bold">
+                                  {item.captainName}
+                                </span>
+                              </p>
+                              {item.contactPhone && (
+                                <p className="text-[11px] text-brand-muted flex items-center gap-1">
+                                  <Phone className="w-3 h-3 shrink-0 text-brand-volt" />
+                                  <span className="font-medium text-foreground/90">
+                                    {item.contactPhone}
+                                  </span>
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          <span className="shrink-0 text-[10px] bg-brand-gold/10 text-brand-gold border border-brand-gold/25 px-2.5 py-1 rounded-full font-bold uppercase">
+                            PENDING
+                          </span>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                          {cleanWaNumber ? (
+                            <a
+                              href={`https://api.whatsapp.com/send?phone=${cleanWaNumber}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="w-full sm:w-auto justify-center bg-subcard border border-border-main text-green-600 dark:text-green-400 px-3.5 py-2.5 sm:py-2 rounded-xl flex items-center gap-1.5 font-bold hover:bg-card transition-colors"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                              <span>CHAT WA</span>
+                            </a>
+                          ) : (
+                            <span className="text-[11px] text-brand-muted italic">
+                              No. WA tidak tersedia
+                            </span>
+                          )}
+
+                          <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                            <button
+                              type="button"
+                              onClick={() => openActionModal(item, "REJECT")}
+                              className="w-full sm:w-auto justify-center bg-red-500/10 text-red-500 dark:text-red-400 border border-red-500/20 px-3.5 py-2.5 sm:py-2 rounded-xl font-bold hover:bg-red-500/20 transition-colors cursor-pointer"
+                            >
+                              TOLAK
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openActionModal(item, "APPROVE")}
+                              className="w-full sm:w-auto justify-center bg-btn-volt-bg text-btn-volt-text px-4 py-2.5 sm:py-2 rounded-xl font-black flex items-center gap-1 hover:opacity-90 transition-opacity cursor-pointer"
+                            >
+                              <Check className="w-4 h-4 shrink-0" />
+                              <span>APPROVE</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))
+                    );
+                  })
                 : invitedList.length === 0 && (
                     <div className="bg-card border border-border-main rounded-3xl p-10 text-center text-brand-muted">
                       Tidak ada antrean pendaftaran baru.
@@ -1091,8 +1216,10 @@ export default function EOManageEventPage() {
 
               {confirmedList.map((team, idx) => {
                 const canViewRoster = Boolean(team.teamId);
+                const teamSlug = team.publicSlug;
+                const canVisitTeamDetail = Boolean(!team.isCustom && teamSlug);
 
-                const handleRowClick = () => {
+                const handleOpenRosterModal = () => {
                   if (!team.teamId) return;
                   setRosterModalTeam({
                     teamId: team.teamId,
@@ -1104,103 +1231,120 @@ export default function EOManageEventPage() {
                 return (
                   <div
                     key={team.id}
-                    onClick={handleRowClick}
-                    role={canViewRoster ? "button" : undefined}
-                    tabIndex={canViewRoster ? 0 : undefined}
-                    onKeyDown={(e) => {
-                      if (
-                        canViewRoster &&
-                        (e.key === "Enter" || e.key === " ")
-                      ) {
-                        e.preventDefault();
-                        handleRowClick();
-                      }
-                    }}
-                    className={`bg-card border border-border-main rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md transition-all ${
-                      canViewRoster
-                        ? "hover:border-brand-volt/40 hover:bg-subcard/30 cursor-pointer group"
-                        : ""
-                    }`}
+                    className="bg-card border border-border-main hover:border-border-main/80 rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-md transition-all font-mono"
                   >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                    {/* BAGIAN ATAS / KIRI: NOMOR + LOGO + IDENTITAS TIM */}
+                    <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                       {/* NOMOR URUT */}
-                      <span className="font-mono font-black text-xs text-brand-volt w-6 text-center shrink-0 tabular-nums">
+                      <span className="font-black text-xs text-brand-volt bg-brand-volt/10 border border-brand-volt/25 px-2 py-1 rounded-lg text-center shrink-0 tabular-nums mt-0.5 sm:mt-0">
                         #{idx + 1}
                       </span>
 
-                      {/* CLUB LOGO + FALLBACK INISIAL */}
-                      <div className="w-10 h-10 rounded-full bg-subcard border border-border-main ring-1 ring-brand-gold/30 flex items-center justify-center font-mono font-black text-xs text-brand-gold overflow-hidden shrink-0">
-                        {team.logoUrl ? (
-                          <img
-                            src={team.logoUrl}
-                            alt={team.teamName}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          team.teamName.slice(0, 3).toUpperCase()
-                        )}
-                      </div>
+                      {/* CLUB LOGO + FALLBACK INISIAL -> LINK KE DETAIL TIM (JIKA AKUN KB) */}
+                      {canVisitTeamDetail ? (
+                        <Link
+                          href={`/t/${teamSlug}`}
+                          target="_blank"
+                          className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-subcard border border-border-main ring-1 ring-brand-gold/30 hover:ring-brand-volt transition-all flex items-center justify-center font-black text-xs text-brand-gold overflow-hidden shrink-0"
+                          title={`Lihat Profil ${team.teamName}`}
+                        >
+                          {team.logoUrl ? (
+                            <img
+                              src={team.logoUrl}
+                              alt={team.teamName}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            team.teamName.slice(0, 3).toUpperCase()
+                          )}
+                        </Link>
+                      ) : (
+                        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-subcard border border-border-main ring-1 ring-brand-gold/30 flex items-center justify-center font-black text-xs text-brand-gold overflow-hidden shrink-0">
+                          {team.logoUrl ? (
+                            <img
+                              src={team.logoUrl}
+                              alt={team.teamName}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            team.teamName.slice(0, 3).toUpperCase()
+                          )}
+                        </div>
+                      )}
 
-                      {/* INFO TIM */}
-                      <div className="min-w-0">
+                      {/* INFO TIM (DIPISAH PER BARIS AGAR UTUH DI MOBILE) */}
+                      <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-bold text-foreground group-hover:text-brand-volt uppercase truncate transition-colors">
-                            {team.teamName}
-                          </p>
+                          {canVisitTeamDetail ? (
+                            <Link
+                              href={`/t/${teamSlug}`}
+                              target="_blank"
+                              className="font-black text-sm sm:text-base text-foreground hover:text-brand-volt uppercase truncate transition-colors"
+                            >
+                              {team.teamName}
+                            </Link>
+                          ) : (
+                            <p className="font-black text-sm sm:text-base text-foreground uppercase truncate">
+                              {team.teamName}
+                            </p>
+                          )}
+
                           {team.isCustom ? (
-                            <span className="text-[9px] text-brand-gold px-2 py-0.5 rounded font-mono font-bold">
+                            <span className="text-[9px] bg-brand-gold/10 text-brand-gold border border-brand-gold/25 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider shrink-0">
                               AKUN KUSTOM
                             </span>
                           ) : (
-                            <span className="text-[9px] text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded font-mono flex items-center gap-0.5">
-                              AKUN KB
+                            <span className="text-[9px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center gap-1 shrink-0">
+                              <span>AKUN KB</span>
                               <ShieldCheck className="w-3 h-3" />
                             </span>
                           )}
                         </div>
-                        <p className="text-[10px] text-brand-muted truncate">
-                          Kapten / PIC: {team.captainName} ({team.contactPhone})
+
+                        <p className="text-[11px] text-brand-muted truncate">
+                          Kapten / PIC:{" "}
+                          <span className="text-foreground font-bold">
+                            {team.captainName || "-"}
+                          </span>
                         </p>
+
+                        {team.contactPhone && (
+                          <p className="text-[11px] text-brand-muted truncate">
+                            No. WA:{" "}
+                            <span className="text-foreground/90 font-medium">
+                              {team.contactPhone}
+                            </span>
+                          </p>
+                        )}
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      {canViewRoster && (
+                    {/* BAGIAN BAWAH (MOBILE) / KANAN (DESKTOP): TOMBOL AKSI */}
+                    <div className="flex items-center justify-end gap-2 pt-3 border-t border-border-main sm:pt-0 sm:border-t-0 shrink-0">
+                      {canViewRoster && team.isCustom && (
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleRowClick();
-                          }}
-                          className="bg-subcard group-hover:bg-brand-volt/10 text-foreground group-hover:text-brand-volt border border-border-main group-hover:border-brand-volt/40 px-3 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                          onClick={handleOpenRosterModal}
+                          className="flex-1 sm:flex-initial justify-center bg-subcard hover:bg-brand-volt/10 text-foreground hover:text-brand-volt border border-border-main hover:border-brand-volt/40 px-3.5 py-2.5 sm:py-2 rounded-xl text-[11px] font-bold uppercase flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
-                          {team.isCustom ? (
-                            <>
-                              <UserPlus className="w-3.5 h-3.5 text-brand-volt" />
-                              <span>KELOLA ROSTER</span>
-                            </>
-                          ) : (
-                            <>
-                              <Users className="w-3.5 h-3.5 text-brand-volt" />
-                              <span>CEK ROSTER</span>
-                            </>
-                          )}
+                          <UserPlus className="w-3.5 h-3.5 text-brand-volt shrink-0" />
+                          <span>KELOLA ROSTER</span>
                         </button>
                       )}
 
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
+                        onClick={() =>
                           setTeamToRemove({
                             id: team.id,
                             teamName: team.teamName,
                             isCustom: team.isCustom,
-                          });
-                        }}
+                          })
+                        }
                         disabled={removeConfirmedMutation.isPending}
-                        className="text-brand-muted hover:text-red-500 dark:hover:text-red-400 p-2 cursor-pointer transition-colors disabled:opacity-50"
+                        className="bg-red-500/10 hover:bg-red-500/20 text-red-500 dark:text-red-400 border border-red-500/20 p-2.5 sm:p-2 rounded-xl cursor-pointer transition-colors disabled:opacity-50 shrink-0"
                         title="Hapus Tim dari Event"
+                        aria-label="Hapus Tim dari Event"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -1592,6 +1736,101 @@ export default function EOManageEventPage() {
                   className="flex-1 bg-yellow-500 text-brand-dark font-black py-3 rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer hover:opacity-90 transition-opacity"
                 >
                   <RefreshCw className="w-4 h-4" /> YA, RE-DRAW LAGI
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isCancelModalOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 font-mono"
+            onClick={() => {
+              if (!cancelEventMutation.isPending) setIsCancelModalOpen(false);
+            }}
+          >
+            <div
+              className="w-full max-w-md bg-card border border-border-main rounded-3xl p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header Modal */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-red-500/10 border border-red-500/25 flex items-center justify-center text-red-500 shrink-0">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-red-500">
+                      KONFIRMASI PEMBATALAN
+                    </span>
+                    <h3 className="text-base sm:text-lg font-black text-foreground uppercase tracking-tight">
+                      BATALKAN EVENT INI?
+                    </h3>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={cancelEventMutation.isPending}
+                  onClick={() => setIsCancelModalOpen(false)}
+                  className="p-1.5 rounded-xl text-brand-muted hover:text-foreground hover:bg-subcard transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Warning Box */}
+              <div className="bg-red-500/10 border border-red-500/20 rounded-2xl p-3.5 space-y-1.5 text-xs">
+                <p className="font-bold text-red-500 dark:text-red-400">
+                  PERHATIAN: TINDAKAN PERMANEN
+                </p>
+                <p className="text-brand-muted leading-relaxed">
+                  Event{" "}
+                  <span className="text-foreground font-bold">
+                    {event.title}
+                  </span>{" "}
+                  akan diubah menjadi{" "}
+                  <span className="text-red-400 font-bold">CANCELLED</span>,
+                  pendaftaran otomatis ditutup, dan status ini tidak dapat
+                  dikembalikan.
+                </p>
+              </div>
+
+              {/* Action Footer */}
+              <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-2.5 pt-2 border-t border-border-main">
+                <button
+                  type="button"
+                  disabled={cancelEventMutation.isPending}
+                  onClick={() => setIsCancelModalOpen(false)}
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-subcard hover:bg-card border border-border-main text-xs font-bold uppercase text-foreground transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  KEMBALI
+                </button>
+
+                <button
+                  type="button"
+                  disabled={cancelEventMutation.isPending}
+                  onClick={async () => {
+                    try {
+                      await cancelEventMutation.mutateAsync();
+                      setIsCancelModalOpen(false);
+                    } catch {
+                      // Error sudah ditangani di onError mutation
+                    }
+                  }}
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-black uppercase flex items-center justify-center gap-2 shadow-lg shadow-red-600/20 transition-all cursor-pointer disabled:opacity-60"
+                >
+                  {cancelEventMutation.isPending ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>MEMBATALKAN...</span>
+                    </>
+                  ) : (
+                    <>
+                      <XCircle className="w-3.5 h-3.5" />
+                      <span>YA, BATALKAN EVENT</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>

@@ -134,6 +134,20 @@ export function useManageEventMutations(slug: string, eventId?: string) {
     },
   });
 
+  const cancelEventMutation = useMutation({
+    mutationFn: () => manageEventApi.cancelEvent(eventId!),
+    onSuccess: (updatedEvent) => {
+      queryClient.setQueryData(["manage-event", eventId], updatedEvent);
+      queryClient.invalidateQueries({ queryKey: ["manage-event"] });
+      toast.success("Event berhasil dibatalkan.");
+    },
+    onError: (err: any) => {
+      toast.error(
+        err?.response?.data?.message || "Gagal membatalkan event.",
+      );
+    },
+  });
+
   const saveDraftMutation = useMutation({
     mutationFn: (payload: SaveSchedulePayload) =>
       manageEventApi.saveScheduleDraft(eventId!, payload),
@@ -156,6 +170,7 @@ export function useManageEventMutations(slug: string, eventId?: string) {
     manualAddMutation,
     removeConfirmedMutation,
     toggleLockMutation,
+    cancelEventMutation,
     saveDraftMutation,
   };
 }

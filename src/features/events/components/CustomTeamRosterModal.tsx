@@ -107,9 +107,9 @@ export default function CustomTeamRosterModal({
         {/* HEADER */}
         <div className="flex items-start justify-between gap-3 border-b border-border-main pb-4">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-brand-gold bg-brand-gold/10 border border-brand-gold/25 px-2.5 py-0.5 rounded-full">
+            {/* <span className="text-[10px] font-bold uppercase tracking-widest text-brand-gold bg-brand-gold/10 border border-brand-gold/25 px-2.5 py-0.5 rounded-full">
               CUSTOM / TEMPORARY TEAM
-            </span>
+            </span> */}
             <h3 className="font-black text-base sm:text-lg text-foreground uppercase mt-2 flex items-center gap-2">
               <Users className="w-4 h-4 text-brand-volt" /> ROSTER: {teamName}
             </h3>

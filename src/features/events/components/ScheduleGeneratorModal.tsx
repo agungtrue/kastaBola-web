@@ -514,35 +514,85 @@ export default function ScheduleGeneratorModal({
 
             {matches.length > 0 ? (
               <div className="space-y-2">
-                {matches.map((m) => (
-                  <div
-                    key={m.id}
-                    className="bg-subcard border border-border-main rounded-2xl p-3 flex items-center justify-between gap-3 text-xs"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 text-[10px] font-bold uppercase">
-                        <span className="text-brand-muted">
-                          #{m.matchNumber}
-                        </span>
-                        <span className="text-brand-volt">{m.round}</span>
-                        <span className="text-brand-muted flex items-center gap-1">
-                          <Clock className="w-3 h-3" /> {m.time} WIB
+                {matches.map((m) => {
+                  const homeLogo =
+                    m.homeLogoUrl || null;
+                  const awayLogo =
+                    m.awayLogoUrl || null;
+                  const homeName =
+                    typeof m.homeTeam === "string"
+                      ? m.homeTeam
+                      : m.homeTeam || "-";
+                  const awayName =
+                    typeof m.awayTeam === "string"
+                      ? m.awayTeam
+                      : m.awayTeam || "-";
+
+                  return (
+                    <div
+                      key={m.id}
+                      className="bg-subcard border border-border-main rounded-2xl p-3.5 space-y-2.5 text-xs font-mono"
+                    >
+                      {/* Header: Match Number, Round & Kickoff Time */}
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase border-b border-border-main pb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-brand-volt">
+                            #{m.matchNumber}
+                          </span>
+                          <span className="text-foreground">{m.round}</span>
+                        </div>
+                        <span className="text-brand-muted flex items-center gap-1 shrink-0">
+                          <Clock className="w-3 h-3 text-brand-volt" /> {m.time}{" "}
+                          WIB
                         </span>
                       </div>
-                      <div className="flex items-center gap-2 font-black text-foreground uppercase mt-1">
-                        <span className="truncate">{m.homeTeam}</span>
-                        <span className="text-brand-muted text-[10px] font-normal px-1.5 py-0.5 bg-card rounded border border-border-main">
+
+                      {/* Matchup: Home Logo + Name vs Away Name + Logo */}
+                      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 font-black text-foreground uppercase">
+                        {/* Home Team */}
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-card border border-border-main overflow-hidden flex items-center justify-center shrink-0 text-[10px] text-brand-gold">
+                            {homeLogo ? (
+                              <img
+                                src={homeLogo}
+                                alt={homeName}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              homeName.slice(0, 2).toUpperCase()
+                            )}
+                          </div>
+                          <span className="truncate text-[11px] sm:text-xs">
+                            {homeName}
+                          </span>
+                        </div>
+
+                        {/* VS Badge */}
+                        <span className="text-brand-muted text-[10px] font-bold px-2 py-0.5 bg-card rounded-md border border-border-main shrink-0">
                           VS
                         </span>
-                        <span className="truncate">{m.awayTeam}</span>
+
+                        {/* Away Team */}
+                        <div className="flex items-center justify-end gap-2 min-w-0">
+                          <span className="truncate text-right text-[11px] sm:text-xs">
+                            {awayName}
+                          </span>
+                          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-card border border-border-main overflow-hidden flex items-center justify-center shrink-0 text-[10px] text-brand-gold">
+                            {awayLogo ? (
+                              <img
+                                src={awayLogo}
+                                alt={awayName}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              awayName.slice(0, 2).toUpperCase()
+                            )}
+                          </div>
+                        </div>
                       </div>
                     </div>
-
-                    <span className="text-[9px] bg-card text-brand-muted px-2.5 py-1 rounded-lg border border-border-main shrink-0 font-mono">
-                      {m.pitch}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="bg-subcard/50 border border-dashed border-border-main rounded-2xl p-6 text-center text-[11px] text-brand-muted">

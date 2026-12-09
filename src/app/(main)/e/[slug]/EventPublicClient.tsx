@@ -23,6 +23,7 @@ import {
   CheckCircle2,
   HeartPulse,
   BadgeCheck,
+  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import Header from "@/components/Header";
@@ -102,6 +103,7 @@ export interface EventDetailItem {
   showParticipants?: boolean;
   confirmedParticipants?: EventDetail["confirmedParticipants"];
   isPremiumUnlocked?: boolean;
+  isRegistrationLocked?: boolean;
 }
 
 export default function EventPublicClient() {
@@ -181,8 +183,17 @@ export default function EventPublicClient() {
     (event?.pricePerTeam ?? 0) > 0;
 
   const isFull = (event?.filledSlots ?? 0) >= (event?.maxSlots ?? 0);
-  const isRegistrationClosed =
-    event?.status === "COMPLETED" || event?.status === "CANCELLED";
+  const isEventEnded =
+    event?.status === "ONGOING" ||
+    event?.status === "COMPLETED" ||
+    event?.status === "CANCELLED";
+
+  const isNotOpenOrLocked = Boolean(
+    event?.status === "DRAFT" || event?.isRegistrationLocked,
+  );
+
+  const isRegistrationClosed = isEventEnded || isNotOpenOrLocked;
+
   const remainingSlots = Math.max(
     0,
     (event?.maxSlots ?? 0) - (event?.filledSlots ?? 0),
@@ -1013,7 +1024,7 @@ export default function EventPublicClient() {
                     ) : (
                       <button
                         type="button"
-                        disabled={isFull || isRegistrationClosed}
+                        disabled={isRegistrationClosed || isFull}
                         onClick={handleOpenApplyModal}
                         className={`w-full font-black py-3.5 rounded-2xl uppercase text-xs transition-all flex items-center justify-center gap-2 shadow-lg ${
                           isFull || isRegistrationClosed
@@ -1022,13 +1033,15 @@ export default function EventPublicClient() {
                         }`}
                       >
                         <span>
-                          {isRegistrationClosed
+                          {isEventEnded
                             ? "PENDAFTARAN DITUTUP"
-                            : isFull
-                              ? "SLOT SUDAH FULL"
-                              : isTeamEvent
-                                ? "DAFTAR TIM SEKARANG"
-                                : "BOOKING SLOT SEKARANG"}
+                            : isNotOpenOrLocked
+                              ? "PENDAFTARAN BELUM DIBUKA"
+                              : isFull
+                                ? "SLOT SUDAH FULL"
+                                : isTeamEvent
+                                  ? "DAFTAR TIM SEKARANG"
+                                  : "BOOKING SLOT SEKARANG"}
                         </span>
                       </button>
                     )}
@@ -1127,11 +1140,15 @@ export default function EventPublicClient() {
                       <Zap className="w-3.5 h-3.5 stroke-[2.5]" />
                     )}
                     <span>
-                      {isFull
-                        ? "FULL"
-                        : isTeamEvent
-                          ? "DAFTAR TIM"
-                          : "BOOKING SLOT"}
+                      {isEventEnded
+                        ? "DITUTUP"
+                        : isNotOpenOrLocked
+                          ? "BELUM DIBUKA"
+                          : isFull
+                            ? "FULL"
+                            : isTeamEvent
+                              ? "DAFTAR TIM"
+                              : "BOOKING SLOT"}
                     </span>
                   </button>
                 )}

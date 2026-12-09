@@ -10,6 +10,7 @@ import {
 import { standingsKeys } from "../../events/hooks/useEventStandings";
 import { publicScheduleKeys } from "../../events/hooks/usePublicEventSchedule";
 import { knockoutKeys } from "@/features/events/hooks/useEventKnockoutBracket";
+import { manageEventKeys } from "@/features/events/hooks/useManageEvent";
 
 export const matchEngineKeys = {
   all: ["match-engine"] as const,
@@ -98,6 +99,8 @@ export function useMatchEngineMutations(eventId: string, matchId: string) {
       queryKey: ["event-schedule", eventId],
     });
     queryClient.invalidateQueries({ queryKey: knockoutKeys.detail(eventId) });
+    queryClient.invalidateQueries({ queryKey: manageEventKeys.schedule(eventId ?? "") });
+    queryClient.invalidateQueries({ queryKey: manageEventKeys.detail("") });
   };
 
   const saveLineups = useMutation({

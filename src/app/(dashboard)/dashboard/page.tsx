@@ -116,8 +116,9 @@ export default function UserDashboardPage() {
               {/* BOX 1: MY TEAM */}
               <div
                 onClick={() => {
-                  if (userTeams && userTeams.length > 0) {
-                    router.push(`/t/${userTeams[0].publicSlug}`);
+                  const mainTeam = userTeams?.[0];
+                  if (mainTeam?.publicSlug) {
+                    router.push(`/t/${mainTeam.publicSlug}`);
                   } else {
                     toast.success("Anda belum punya tim, Buat dulu yuk!");
                   }
@@ -139,8 +140,8 @@ export default function UserDashboardPage() {
                       MY TEAM
                     </h3>
                     <p className="text-xs font-mono text-brand-muted mt-2 leading-relaxed">
-                      Kelola daftar pemain, statistik tim, dan
-                      lengkapi data profil klub kamu.
+                      Kelola daftar pemain, statistik tim, dan lengkapi data
+                      profil klub kamu.
                     </p>
                   </div>
                 </div>

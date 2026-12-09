@@ -39,9 +39,12 @@ export function useRequestJoinTeam(teamId: string, teamSlug?: string) {
 
   return useMutation({
     mutationFn: async (jerseyNumber?: number) => {
-      const { data } = await axiosClient.post(`/teams/${teamId}/join-requests`, {
-        jerseyNumber,
-      });
+      const { data } = await axiosClient.post(
+        `/teams/${teamId}/join-requests`,
+        {
+          jerseyNumber,
+        },
+      );
       return data?.data ?? data;
     },
     onSuccess: (res) => {
@@ -56,7 +59,8 @@ export function useRequestJoinTeam(teamId: string, teamSlug?: string) {
     },
     onError: (err: any) => {
       toast.error(
-        err?.response?.data?.message || "Gagal mengajukan permintaan bergabung.",
+        err?.response?.data?.message ||
+          "Gagal mengajukan permintaan bergabung.",
       );
     },
   });
@@ -90,7 +94,7 @@ export function useRespondJoinRequest(teamId: string) {
       toast.success(
         res?.message ||
           (action === "APPROVE"
-            ? "Pemain resmi bergabung ke skuad!"
+            ? "Undangan resmi dikirimkan!, beritahu sang pemain jika diperlukan agar menerima undangan bergabung."
             : "Permintaan pemain ditolak."),
       );
     },
@@ -172,8 +176,7 @@ export function useUpdateTeamMember(teamId: string, teamSlug?: string) {
     },
     onError: (err: any) => {
       const msg =
-        err?.response?.data?.message ||
-        "Gagal memperbarui data anggota skuad.";
+        err?.response?.data?.message || "Gagal memperbarui data anggota skuad.";
       toast.error(Array.isArray(msg) ? msg[0] : msg);
     },
   });
