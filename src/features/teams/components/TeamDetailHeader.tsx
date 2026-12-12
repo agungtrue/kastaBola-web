@@ -361,10 +361,11 @@ export function TeamDetailHeader({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 mt-6 border-t border-border-main font-mono">
             <div className="bg-subcard border border-border-main p-3.5 rounded-2xl space-y-0.5">
               <span className="text-[10px] text-brand-muted uppercase tracking-widest block font-bold">
-                KOEFISIEN ELO
+                POINTS
               </span>
               <span className="text-xl font-black text-brand-gold tabular-nums">
-                {(team.eloRating ?? 1600).toLocaleString("id-ID")} PTS
+                {/* {(team.eloRating ?? 1600).toLocaleString("id-ID")} PTS */}
+                SOON
               </span>
             </div>
 
