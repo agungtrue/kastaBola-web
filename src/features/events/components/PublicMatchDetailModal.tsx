@@ -230,9 +230,9 @@ export default function PublicMatchDetailModal({
                   }`}
                 >
                   {match.status === "FINISHED"
-                    ? "FULL TIME (FT)"
+                    ? "FULL TIME"
                     : match.status === "LIVE"
-                      ? `LIVE • ${match.currentPeriod}`
+                      ? `LIVE`
                       : match.time
                         ? `${match.time} WIB`
                         : "SCHEDULED"}

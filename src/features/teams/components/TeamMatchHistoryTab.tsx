@@ -567,6 +567,13 @@ export function TeamMatchHistoryTab({
                               ev.scorerName || ev.targetName || "Pemain";
                             const isOpponentEvent = ev.isMyTeam === false;
 
+                            // Tentukan apakah event milik tim yang berada di sisi Kiri (Home) atau Kanan (Away)
+                            // Sesuaikan `match.isHome` jika properti di object `match` bernama lain (mis. `match.homeTeamId === teamId`)
+                            const isHomeTeamCard = match.isHome
+                            const isLeftSide = isHomeTeamCard
+                              ? !isOpponentEvent
+                              : isOpponentEvent;
+
                             const eventTeamName = isOpponentEvent
                               ? match.opponent.name
                               : teamName;
@@ -574,50 +581,82 @@ export function TeamMatchHistoryTab({
                               ? match.opponent.logoUrl
                               : teamLogoUrl;
 
+                            const renderTeamAvatar = () => (
+                              <div
+                                title={eventTeamName}
+                                className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center overflow-hidden shrink-0 border ${
+                                  isOpponentEvent
+                                    ? "bg-subcard border-border-main text-brand-muted"
+                                    : "bg-card border-brand-volt/50 text-brand-volt ring-1 ring-brand-volt/20"
+                                }`}
+                              >
+                                {eventTeamLogo ? (
+                                  <img
+                                    src={eventTeamLogo}
+                                    alt={eventTeamName}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <Shield className="w-3 h-3" />
+                                )}
+                              </div>
+                            );
+
                             return (
                               <div
                                 key={ev.id}
-                                className="py-2 first:pt-1 last:pb-1 flex items-center justify-between gap-2 text-[11px]"
+                                className="py-2 first:pt-1 last:pb-1 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-[11px]"
                               >
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span className="w-8 text-right font-black text-foreground tabular-nums shrink-0">
-                                    {ev.minute}&apos;
-                                  </span>
-
-                                  <span
-                                    className={`px-1.5 py-0.5 rounded text-[9px] font-black border shrink-0 ${badge.cls}`}
-                                  >
-                                    {badge.label}
-                                  </span>
-
-                                  <span className="font-bold text-foreground truncate">
-                                    {playerName}
-                                  </span>
-
-                                  {ev.assistName && (
-                                    <span className="text-brand-muted text-[10px] truncate">
-                                      (Assist: {ev.assistName})
-                                    </span>
+                                {/* KOLOM KIRI (HOME) */}
+                                <div className="flex items-center justify-start gap-1.5 sm:gap-2 min-w-0">
+                                  {isLeftSide && (
+                                    <>
+                                      {renderTeamAvatar()}
+                                      <span
+                                        className={`px-1.5 py-0.5 rounded text-[9px] font-black border shrink-0 ${badge.cls}`}
+                                      >
+                                        {badge.label}
+                                      </span>
+                                      <div className="min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-1.5">
+                                        <span className="font-bold text-foreground truncate">
+                                          {playerName}
+                                        </span>
+                                        {ev.assistName && (
+                                          <span className="text-brand-muted text-[10px] truncate">
+                                            (Assist: {ev.assistName})
+                                          </span>
+                                        )}
+                                      </div>
+                                    </>
                                   )}
                                 </div>
 
-                                {/* AVATAR LOGO TIM (PENGGANTI SHORT CODE) */}
-                                <div
-                                  title={eventTeamName}
-                                  className={`w-6 h-6 rounded-full flex items-center justify-center overflow-hidden shrink-0 border ${
-                                    isOpponentEvent
-                                      ? "bg-subcard border-border-main text-brand-muted"
-                                      : "bg-card border-brand-volt/50 text-brand-volt ring-1 ring-brand-volt/20"
-                                  }`}
-                                >
-                                  {eventTeamLogo ? (
-                                    <img
-                                      src={eventTeamLogo}
-                                      alt={eventTeamName}
-                                      className="w-full h-full object-cover"
-                                    />
-                                  ) : (
-                                    <Shield className="w-3 h-3" />
+                                {/* POROS TENGAH (MENIT) */}
+                                <span className="px-2 py-0.5 rounded-full bg-subcard border border-border-main/60 font-black text-[10px] text-foreground tabular-nums shrink-0 text-center">
+                                  {ev.minute}&apos;
+                                </span>
+
+                                {/* KOLOM KANAN (AWAY) */}
+                                <div className="flex items-center justify-end gap-1.5 sm:gap-2 min-w-0 text-right">
+                                  {!isLeftSide && (
+                                    <>
+                                      <div className="min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-end sm:gap-1.5">
+                                        {ev.assistName && (
+                                          <span className="text-brand-muted text-[10px] truncate order-2 sm:order-1">
+                                            (Assist: {ev.assistName})
+                                          </span>
+                                        )}
+                                        <span className="font-bold text-foreground truncate order-1 sm:order-2">
+                                          {playerName}
+                                        </span>
+                                      </div>
+                                      <span
+                                        className={`px-1.5 py-0.5 rounded text-[9px] font-black border shrink-0 ${badge.cls}`}
+                                      >
+                                        {badge.label}
+                                      </span>
+                                      {renderTeamAvatar()}
+                                    </>
                                   )}
                                 </div>
                               </div>

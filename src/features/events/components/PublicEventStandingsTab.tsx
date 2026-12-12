@@ -76,7 +76,7 @@ export default function PublicEventStandingsTab({
               KLASEMEN SEMENTARA
             </h2>
             <p className="text-[11px] text-brand-muted mt-0.5">
-              Peringkat diperbarui otomatis setelah setiap pertandingan selesai.
+              Peringkat diperbarui otomatis.
             </p>
           </div>
 
