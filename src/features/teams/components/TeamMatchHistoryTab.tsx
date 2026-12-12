@@ -83,44 +83,54 @@ export function TeamMatchHistoryTab({
     setExpandedIds((prev) => ({ ...prev, [matchId]: !prev[matchId] }));
   };
 
-  function getEventBadge(ev: TeamMatchHistoryItem["teamEvents"][number]) {
-    const isRed =
-      ev.type === "RED_CARD" ||
-      ev.cardType === "RED" ||
-      ev.cardType === "SECOND_YELLOW";
-    const isYellow = ev.type === "YELLOW_CARD" || ev.cardType === "YELLOW";
-    const isOwnGoal = ev.type === "OWN_GOAL";
-    const isPenalty = ev.type === "PENALTY_GOAL";
-
-    if (isRed) {
-      return {
-        label: "RED CARD",
-        cls: "bg-red-500/15 text-red-500 border-red-500/30",
-      };
+  const getEventBadge = (ev: { type: string; cardType?: string | null }) => {
+    switch (ev.type) {
+      case "GOAL":
+        return {
+          label: "GOL",
+          cls: "bg-brand-volt/15 text-brand-volt border-brand-volt/40",
+        };
+      case "OWN_GOAL":
+        return {
+          label: "OG",
+          cls: "bg-rose-500/15 text-rose-400 border-rose-500/40",
+        };
+      case "SAVE":
+        return {
+          label: "SAVE",
+          cls: "bg-sky-500/15 text-sky-400 border-sky-500/40",
+        };
+      case "BLOCK":
+        return {
+          label: "BLOCK",
+          cls: "bg-indigo-500/15 text-indigo-400 border-indigo-500/40",
+        };
+      case "CARD": {
+        const card = String(ev.cardType || "").toUpperCase();
+        if (card === "RED") {
+          return {
+            label: "RED",
+            cls: "bg-red-500/20 text-red-400 border-red-500/50",
+          };
+        }
+        if (card === "SECOND_YELLOW" || card === "YELLOW_RED") {
+          return {
+            label: "2x YEL",
+            cls: "bg-orange-500/20 text-orange-400 border-orange-500/50",
+          };
+        }
+        return {
+          label: "YELLOW",
+          cls: "bg-amber-400/20 text-amber-300 border-amber-400/50",
+        };
+      }
+      default:
+        return {
+          label: ev.type,
+          cls: "bg-subcard text-brand-muted border-border-main",
+        };
     }
-    if (isYellow) {
-      return {
-        label: "YELLOW CARD",
-        cls: "bg-yellow-500/15 text-yellow-500 border-yellow-500/30",
-      };
-    }
-    if (isOwnGoal) {
-      return {
-        label: "OWN GOAL",
-        cls: "bg-red-500/10 text-red-400 border-red-500/25",
-      };
-    }
-    if (isPenalty) {
-      return {
-        label: "PENALTY",
-        cls: "bg-brand-gold/15 text-brand-gold border-brand-gold/30",
-      };
-    }
-    return {
-      label: "GOAL",
-      cls: "bg-brand-volt/15 text-brand-volt border-brand-volt/30",
-    };
-  }
+  };
 
   return (
     <div className="bg-card border border-border-main rounded-3xl p-6 shadow-xl space-y-6 animate-fade-in">
@@ -564,12 +574,13 @@ export function TeamMatchHistoryTab({
                           {allSortedEvents.map((ev) => {
                             const badge = getEventBadge(ev);
                             const playerName =
-                              ev.scorerName || ev.targetName || "Pemain";
+                              ev.targetName ||
+                              ev.scorerName ||
+                              "Pemain";
                             const isOpponentEvent = ev.isMyTeam === false;
 
-                            // Tentukan apakah event milik tim yang berada di sisi Kiri (Home) atau Kanan (Away)
-                            // Sesuaikan `match.isHome` jika properti di object `match` bernama lain (mis. `match.homeTeamId === teamId`)
-                            const isHomeTeamCard = match.isHome
+                            // Posisi tim saat ini di header card (kiri = Home, kanan = Away)
+                            const isHomeTeamCard = Boolean(match.isHome);
                             const isLeftSide = isHomeTeamCard
                               ? !isOpponentEvent
                               : isOpponentEvent;
@@ -580,6 +591,17 @@ export function TeamMatchHistoryTab({
                             const eventTeamLogo = isOpponentEvent
                               ? match.opponent.logoUrl
                               : teamLogoUrl;
+
+                            const subText =
+                              ev.type === "GOAL" && ev.assistName
+                                ? `(Assist: ${ev.assistName})`
+                                : ev.type === "OWN_GOAL"
+                                  ? "(Bunuh Diri)"
+                                  : ev.type === "SAVE"
+                                    ? "(Save GK)"
+                                    : ev.type === "BLOCK"
+                                      ? "(Blok Bertahan)"
+                                      : null;
 
                             const renderTeamAvatar = () => (
                               <div
@@ -621,9 +643,9 @@ export function TeamMatchHistoryTab({
                                         <span className="font-bold text-foreground truncate">
                                           {playerName}
                                         </span>
-                                        {ev.assistName && (
+                                        {subText && (
                                           <span className="text-brand-muted text-[10px] truncate">
-                                            (Assist: {ev.assistName})
+                                            {subText}
                                           </span>
                                         )}
                                       </div>
@@ -641,9 +663,9 @@ export function TeamMatchHistoryTab({
                                   {!isLeftSide && (
                                     <>
                                       <div className="min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-end sm:gap-1.5">
-                                        {ev.assistName && (
+                                        {subText && (
                                           <span className="text-brand-muted text-[10px] truncate order-2 sm:order-1">
-                                            (Assist: {ev.assistName})
+                                            {subText}
                                           </span>
                                         )}
                                         <span className="font-bold text-foreground truncate order-1 sm:order-2">
