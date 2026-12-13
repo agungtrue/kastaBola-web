@@ -26,7 +26,17 @@ export function PlayerStatsTab({ stats }: PlayerStatsTabProps) {
 
   return (
     <div className="space-y-4 font-mono text-xs">
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {stats.rating !== null && (
+          <div className="bg-card p-4 rounded-2xl border border-border-main text-center shadow-md space-y-1">
+            <span className="text-[10px] text-brand-muted flex items-center justify-center gap-1 uppercase">
+              RATING
+            </span>
+            <span className="text-2xl font-black text-brand-volt block">
+              {stats.rating}
+            </span>
+          </div>
+        )}
         <div className="bg-card p-4 rounded-2xl border border-border-main text-center shadow-md space-y-1">
           <span className="text-[10px] text-brand-muted flex items-center justify-center gap-1 uppercase">
             TOTAL MATCH
@@ -81,9 +91,16 @@ export function PlayerStatsTab({ stats }: PlayerStatsTabProps) {
           <span className="text-2xl font-black text-brand-volt block">
             {stats.blocks ?? 0}
           </span>
-        </div>
 
-        
+        </div>
+        <div className="bg-card p-4 rounded-2xl border border-border-main text-center shadow-md space-y-1">
+          <span className="text-[10px] text-brand-muted flex items-center justify-center gap-1 uppercase">
+            CLEAN SHEETS
+          </span>
+          <span className="text-2xl font-black text-brand-volt block">
+            {stats.cleanSheets ?? 0}
+          </span>
+        </div>
       </div>
     </div>
   );

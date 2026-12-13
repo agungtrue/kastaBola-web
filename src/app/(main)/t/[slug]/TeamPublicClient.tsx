@@ -258,7 +258,11 @@ export default function TeamPublicClient() {
     { id: "roster", label: `DAFTAR PEMAIN (${players.length})` },
     {
       id: "matches",
-      label: `RIWAYAT LAGA (${statsSummary?.totalMatches ?? 0})`,
+      label: `RIWAYAT LAGA`,
+    },
+    {
+      id: "upcoming",
+      label: `JADWAL PERTANDINGAN`,
     },
     { id: "stats", label: "STATISTIK" },
     { id: "settings", label: "PROFIL & KONTAK TIM" },
@@ -339,6 +343,7 @@ export default function TeamPublicClient() {
           {activeTab === "roster" && (
             <TeamRosterTab
               teamId={teamData.team.id}
+              teamName={teamData.team.name}
               players={players}
               teamSlug={teamData.team.publicSlug}
               openRecruitment={teamData.team.openRecruitment}
@@ -348,11 +353,22 @@ export default function TeamPublicClient() {
 
           {activeTab === "matches" && (
             <TeamMatchHistoryTab
+              mode="HISTORY"
               slug={teamData.team.publicSlug}
               teamName={teamData.team.name}
-              teamShortCode={teamData.team.shortCode || ''}
+              teamShortCode={teamData.team.shortCode || ""}
               teamLogoUrl={resolvedLogoUrl}
               statsSummary={statsSummary}
+            />
+          )}
+
+          {activeTab === "upcoming" && (
+            <TeamMatchHistoryTab
+              mode="UPCOMING"
+              slug={teamData.team.publicSlug}
+              teamName={teamData.team.name}
+              teamShortCode={teamData.team.shortCode || ""}
+              teamLogoUrl={resolvedLogoUrl}
             />
           )}
 

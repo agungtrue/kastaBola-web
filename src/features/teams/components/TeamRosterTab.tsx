@@ -29,6 +29,7 @@ import {
 interface TeamRosterTabProps {
   teamId: string;
   teamSlug?: string;
+  teamName?: string;
   openRecruitment?: boolean;
   players: DisplayPlayer[];
   isOwner: boolean;
@@ -37,6 +38,7 @@ interface TeamRosterTabProps {
 export function TeamRosterTab({
   teamId,
   teamSlug,
+  teamName,
   openRecruitment,
   players,
   isOwner,
@@ -109,9 +111,7 @@ export function TeamRosterTab({
 
     if (
       parsedNumber !== null &&
-      (!Number.isInteger(parsedNumber) ||
-        parsedNumber < 1 ||
-        parsedNumber > 99)
+      (!Number.isInteger(parsedNumber) || parsedNumber < 1 || parsedNumber > 99)
     ) {
       return;
     }
@@ -158,9 +158,19 @@ export function TeamRosterTab({
             DAFTAR PEMAIN
           </h2>
           <p className="text-xs text-brand-muted font-mono mt-0.5">
-            {isOwner
-              ? "Kelola nomor punggung, status aktif pemain, dan rekrutmen skuad tim."
-              : "Skuad resmi terdaftar pada tim ini. Klik baris pemain untuk melihat statistik individu."}
+            {isOwner ? (
+              <>
+                Kelola nomor punggung, status aktif pemain, dan rekrutmen skuad.
+                Statistik &amp; rating di bawah khusus saat membela{" "}
+                <span className="font-bold text-foreground">{teamName}</span>.
+              </>
+            ) : (
+              <>
+                Statistik &amp; rating di bawah khusus saat membela{" "}
+                <span className="font-bold text-foreground">{teamName}</span>.
+                Klik baris pemain untuk melihat statistik karier lengkap.
+              </>
+            )}
           </p>
         </div>
 

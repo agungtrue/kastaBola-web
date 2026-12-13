@@ -12,9 +12,11 @@ export const TEAMS_QUERY_KEY = ["teams"];
 export const TEAM_DETAIL_KEY = (slug: string) => ["team", slug];
 export const TEAM_MATCHES_KEY = (
   slug: string,
+  status: string,
   result: string,
   page: number,
-) => ["team-matches", slug, result, page];
+  limit: number,
+) => ["team-matches", slug, status, result, page, limit] as const;
 
 export const useTeams = () => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -106,10 +108,12 @@ export const useTeamMatches = (
   result: "ALL" | "WIN" | "DRAW" | "LOSS" = "ALL",
   page = 1,
   limit = 10,
+  status = "FINISHED",
 ) => {
   return useQuery({
-    queryKey: TEAM_MATCHES_KEY(slug, result, page),
-    queryFn: () => teamsApi.getTeamMatches(slug, { result, page, limit }),
+    queryKey: TEAM_MATCHES_KEY(slug, status, result, page, limit),
+    queryFn: () =>
+      teamsApi.getTeamMatches(slug, { status, result, page, limit }),
     enabled: !!slug,
   });
 };

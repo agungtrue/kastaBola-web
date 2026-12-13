@@ -22,6 +22,8 @@ export interface PlayerStatsSummary {
   winRate: number | null;
   blocks?: number;
   saves?: number;
+  rating?: number;
+  cleanSheets?: number;
 }
 
 export interface PlayerMatchHistoryItem {
