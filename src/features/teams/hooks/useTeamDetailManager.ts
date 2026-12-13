@@ -77,13 +77,6 @@ export function useTeamDetailManager() {
     }
 
     return false;
-    // return Boolean(
-    //   userTeams?.some(
-    //     (t) =>
-    //       t.id === teamData.team.id ||
-    //       t.publicSlug === teamData.team.publicSlug,
-    //   ),
-    // );
   }, [user?.id, teamData?.team]);
 
   const players: DisplayPlayer[] = useMemo(() => {

@@ -20,8 +20,10 @@ import {
   MatchOutcomeFilter,
   TeamMatchHistoryItem,
 } from "../types/team-detail.types";
+import { formatMatchDateWib } from "@/utils/dateFormat";
 
 interface TeamMatchHistoryTabProps {
+  mode?: "HISTORY" | "UPCOMING";
   slug: string;
   teamName: string;
   teamShortCode: string;
@@ -41,19 +43,8 @@ const FILTER_OPTIONS: { id: MatchOutcomeFilter; label: string }[] = [
   { id: "LOSS", label: "KALAH (L)" },
 ];
 
-function formatMatchDate(dateStr: string) {
-  try {
-    return new Intl.DateTimeFormat("id-ID", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    }).format(new Date(dateStr));
-  } catch {
-    return "-";
-  }
-}
-
 export function TeamMatchHistoryTab({
+  mode = "HISTORY",
   slug,
   teamName,
   teamShortCode,
@@ -64,11 +55,16 @@ export function TeamMatchHistoryTab({
   const [page, setPage] = useState(1);
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
+  const isUpcoming = mode === "UPCOMING";
+  const statusParam = isUpcoming ? "SCHEDULED,LIVE" : "FINISHED";
+  const effectiveResultFilter = isUpcoming ? "ALL" : resultFilter;
+
   const { data, isLoading, isError, refetch } = useTeamMatches(
     slug,
-    resultFilter,
+    effectiveResultFilter,
     page,
     8,
+    statusParam,
   );
 
   const matches = data?.items ?? [];
@@ -138,54 +134,57 @@ export function TeamMatchHistoryTab({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-border-main pb-5">
         <div>
           <h2 className="text-lg font-black text-foreground uppercase tracking-wider">
-            RIWAYAT PERTANDINGAN
+            {isUpcoming ? "JADWAL PERTANDINGAN" : "RIWAYAT PERTANDINGAN"}
           </h2>
           <p className="text-xs text-brand-muted font-mono mt-0.5">
-            Rekam jejak resmi pertandingan, skor akhir, dan pencetak gol{" "}
-            {teamName}.
+            {isUpcoming
+              ? `Jadwal laga mendatang dan pertandingan berlangsung ${teamName}.`
+              : `Rekam jejak resmi pertandingan, skor akhir, dan pencetak gol ${teamName}.`}
           </p>
         </div>
 
         {/* FILTER CHIPS */}
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-          {FILTER_OPTIONS.map((opt) => {
-            const active = resultFilter === opt.id;
-            const count =
-              opt.id === "ALL"
-                ? statsSummary?.totalMatches
-                : opt.id === "WIN"
-                  ? statsSummary?.wins
-                  : opt.id === "DRAW"
-                    ? statsSummary?.draws
-                    : statsSummary?.losses;
+        {!isUpcoming && (
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+            {FILTER_OPTIONS.map((opt) => {
+              const active = resultFilter === opt.id;
+              const count =
+                opt.id === "ALL"
+                  ? statsSummary?.totalMatches
+                  : opt.id === "WIN"
+                    ? statsSummary?.wins
+                    : opt.id === "DRAW"
+                      ? statsSummary?.draws
+                      : statsSummary?.losses;
 
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => handleChangeFilter(opt.id)}
-                className={`px-3 py-1.5 rounded-xl font-bold border transition-colors cursor-pointer flex items-center gap-1.5 ${
-                  active
-                    ? "bg-btn-volt-bg text-btn-volt-text border-brand-volt"
-                    : "bg-subcard text-brand-muted border-border-main hover:text-foreground"
-                }`}
-              >
-                <span>{opt.label}</span>
-                {typeof count === "number" && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                      active
-                        ? "bg-black/15 text-btn-volt-text"
-                        : "bg-card text-foreground"
-                    }`}
-                  >
-                    {count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleChangeFilter(opt.id)}
+                  className={`px-3 py-1.5 rounded-xl font-bold border transition-colors cursor-pointer flex items-center gap-1.5 ${
+                    active
+                      ? "bg-btn-volt-bg text-btn-volt-text border-brand-volt"
+                      : "bg-subcard text-brand-muted border-border-main hover:text-foreground"
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  {typeof count === "number" && (
+                    <span
+                      className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+                        active
+                          ? "bg-black/15 text-btn-volt-text"
+                          : "bg-card text-foreground"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* LOADING STATE */}
@@ -217,12 +216,16 @@ export function TeamMatchHistoryTab({
             <Swords className="w-6 h-6" />
           </div>
           <p className="font-bold text-foreground uppercase text-sm">
-            BELUM ADA RIWAYAT PERTANDINGAN
+            {isUpcoming
+              ? "BELUM ADA JADWAL PERTANDINGAN"
+              : "BELUM ADA RIWAYAT PERTANDINGAN"}
           </p>
           <p className="text-[11px] text-brand-muted max-w-md mx-auto">
-            {resultFilter === "ALL"
-              ? "Pertandingan yang sudah dimainkan pada event atau sparring KastaBola akan otomatis tercatat di sini."
-              : "Tidak ada pertandingan dengan filter hasil tersebut."}
+            {isUpcoming
+              ? "Jadwal pertandingan dari event atau sparring berikutnya akan otomatis muncul di sini."
+              : resultFilter === "ALL"
+                ? "Pertandingan yang sudah dimainkan pada event atau sparring KastaBola akan otomatis tercatat di sini."
+                : "Tidak ada pertandingan dengan filter hasil tersebut."}
           </p>
         </div>
       ) : (
@@ -308,7 +311,7 @@ export function TeamMatchHistoryTab({
                     <span className="hidden sm:inline">•</span>
                     <span className="inline-flex items-center gap-1">
                       <Calendar className="w-3 h-3" />
-                      {formatMatchDate(match.playedAt)}
+                      {formatMatchDateWib(match.playedAt)}
                     </span>
 
                     {match.kickoffTime && (
@@ -500,7 +503,8 @@ export function TeamMatchHistoryTab({
                         <div className="inline-flex items-center gap-1.5 truncate">
                           <MapPin className="w-3.5 h-3.5 text-brand-gold shrink-0" />
                           <span className="truncate">
-                            {match.venueName} ({match.pitchName})
+                            {match.venueName}
+                            {match.pitchName ? ` (${match.pitchName})` : ""}
                           </span>
                         </div>
                       ) : (
@@ -574,9 +578,7 @@ export function TeamMatchHistoryTab({
                           {allSortedEvents.map((ev) => {
                             const badge = getEventBadge(ev);
                             const playerName =
-                              ev.targetName ||
-                              ev.scorerName ||
-                              "Pemain";
+                              ev.targetName || ev.scorerName || "Pemain";
                             const isOpponentEvent = ev.isMyTeam === false;
 
                             // Posisi tim saat ini di header card (kiri = Home, kanan = Away)

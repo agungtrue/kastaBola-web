@@ -1,6 +1,6 @@
 export type PlayerPosition = "GK" | "DF" | "MF" | "FW";
 
-export type TeamDetailTabId = "lineup" | "roster" | "matches" | "stats" | "settings";
+export type TeamDetailTabId = "lineup" | "roster" | "matches" | "stats" | "settings" | "upcoming";
 
 export type MatchOutcomeFilter = "ALL" | "WIN" | "DRAW" | "LOSS";
 
