@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useUpdateEventFinancials } from "../hooks/useEventFinancials";
 import { PremiumEventBanner } from "@/features/subscriptions/components/PremiumEventBanner";
+import { SmartInput } from "@/components/common/SmartInput";
 
 export interface ManageEventFinancialData {
   id: string;
@@ -30,6 +31,7 @@ export interface ManageEventFinancialData {
   includePhotographer: boolean;
   includeWater: boolean;
   includeBibs: boolean;
+  isPremiumUnlocked: boolean;
 }
 
 interface ManageEventFinancialTabProps {
@@ -66,15 +68,10 @@ export default function ManageEventFinancialTab({
   const updateMutation = useUpdateEventFinancials(event.id, event.slug);
 
   // HIDE KONTEN FINANSIAL SEPENUHNYA JIKA BELUM PUNYA PAKET AKTIF
-  if (!hasActivePass) {
+  if (!event?.isPremiumUnlocked) {
     return (
       <div className="font-mono text-xs">
-        <PremiumEventBanner
-          featureName="Ringkasan Finansial & Kalkulator OPEX Event"
-          description="Fitur ini adalah bagian dari Premium Event KastaBola. Aktifkan paket EO atau Match Pass untuk mencatat biaya operasional (OPEX), menghitung titik impas (BEP), dan memantau proyeksi laba bersih event secara otomatis."
-          pricingHref="/pricing"
-          ctaLabel="UPGRADE KE PREMIUM"
-        />
+        <PremiumEventBanner featureName="Ringkasan Finansial & Kalkulator OPEX Event" />
       </div>
     );
   }
@@ -114,8 +111,7 @@ export default function ManageEventFinancialTab({
 
   const netProfit = totalGrossRevenue - totalOpex;
   const maxNetProfit = targetMaxRevenue - totalOpex;
-  const breakEvenUnits =
-    unitPrice > 0 ? Math.ceil(totalOpex / unitPrice) : 0;
+  const breakEvenUnits = unitPrice > 0 ? Math.ceil(totalOpex / unitPrice) : 0;
 
   const handleSave = () => {
     updateMutation.mutate(
@@ -393,18 +389,19 @@ export default function ManageEventFinancialTab({
             {isEditing ? (
               <div className="flex items-center gap-1.5 sm:w-48">
                 <span className="text-brand-muted font-bold">Rp</span>
-                <input
+                <SmartInput
                   type="number"
                   min={0}
                   step={10000}
+                  emptyNumberFallback={0}
                   value={form.pitchCost}
-                  onChange={(e) =>
+                  onValueChange={(val) =>
                     setForm((prev) => ({
                       ...prev,
-                      pitchCost: Number(e.target.value),
+                      pitchCost: val,
                     }))
                   }
-                  className="w-full bg-card border border-border-main focus:border-brand-volt rounded-xl px-3 py-1.5 text-right font-bold text-foreground outline-none"
+                  className="w-full bg-card border border-border-main focus:border-brand-volt rounded-xl px-3 py-1.5 text-right font-bold text-foreground outline-none transition-colors"
                 />
               </div>
             ) : (
@@ -420,18 +417,19 @@ export default function ManageEventFinancialTab({
             {isEditing ? (
               <div className="flex items-center gap-1.5 sm:w-48">
                 <span className="text-brand-muted font-bold">Rp</span>
-                <input
+                <SmartInput
                   type="number"
                   min={0}
                   step={10000}
+                  emptyNumberFallback={0}
                   value={form.refereeFee}
-                  onChange={(e) =>
+                  onValueChange={(val) =>
                     setForm((prev) => ({
                       ...prev,
-                      refereeFee: Number(e.target.value),
+                      refereeFee: val,
                     }))
                   }
-                  className="w-full bg-card border border-border-main focus:border-brand-volt rounded-xl px-3 py-1.5 text-right font-bold text-foreground outline-none"
+                  className="w-full bg-card border border-border-main focus:border-brand-volt rounded-xl px-3 py-1.5 text-right font-bold text-foreground outline-none transition-colors"
                 />
               </div>
             ) : (
@@ -447,18 +445,19 @@ export default function ManageEventFinancialTab({
             {isEditing ? (
               <div className="flex items-center gap-1.5 sm:w-48">
                 <span className="text-brand-muted font-bold">Rp</span>
-                <input
+                <SmartInput
                   type="number"
                   min={0}
                   step={10000}
+                  emptyNumberFallback={0}
                   value={form.photographerFee}
-                  onChange={(e) =>
+                  onValueChange={(val) =>
                     setForm((prev) => ({
                       ...prev,
-                      photographerFee: Number(e.target.value),
+                      photographerFee: val,
                     }))
                   }
-                  className="w-full bg-card border border-border-main focus:border-brand-volt rounded-xl px-3 py-1.5 text-right font-bold text-foreground outline-none"
+                  className="w-full bg-card border border-border-main focus:border-brand-volt rounded-xl px-3 py-1.5 text-right font-bold text-foreground outline-none transition-colors"
                 />
               </div>
             ) : (
@@ -476,18 +475,19 @@ export default function ManageEventFinancialTab({
             {isEditing ? (
               <div className="flex items-center gap-1.5 sm:w-48">
                 <span className="text-brand-muted font-bold">Rp</span>
-                <input
+                <SmartInput
                   type="number"
                   min={0}
                   step={10000}
+                  emptyNumberFallback={0}
                   value={form.otherCosts}
-                  onChange={(e) =>
+                  onValueChange={(val) =>
                     setForm((prev) => ({
                       ...prev,
-                      otherCosts: Number(e.target.value),
+                      otherCosts: val,
                     }))
                   }
-                  className="w-full bg-card border border-border-main focus:border-brand-volt rounded-xl px-3 py-1.5 text-right font-bold text-foreground outline-none"
+                  className="w-full bg-card border border-border-main focus:border-brand-volt rounded-xl px-3 py-1.5 text-right font-bold text-foreground outline-none transition-colors"
                 />
               </div>
             ) : (

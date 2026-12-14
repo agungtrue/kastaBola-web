@@ -22,6 +22,7 @@ import {
   Trophy,
   CheckCircle2,
 } from "lucide-react";
+import { SmartInput } from "@/components/common/SmartInput";
 
 interface CreateEventDialogProps {
   organizerId: string;
@@ -541,7 +542,8 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                 {/* FASILITAS TAMBAHAN OPSIONAL */}
                 <div className="space-y-2 pt-2 border-t border-border-main">
                   <label className="text-brand-muted block text-[10px] uppercase">
-                    FASILITAS TAMBAHAN OPSIONAL (CONTOH: TROPHY, DRONE, PARKIR GRATIS)
+                    FASILITAS TAMBAHAN OPSIONAL (CONTOH: TROPHY, DRONE, PARKIR
+                    GRATIS)
                   </label>
                   <div className="flex gap-2">
                     <input
@@ -591,7 +593,8 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                 <div className="space-y-2 pt-2 border-t border-border-main">
                   <div className="flex items-center justify-between gap-2">
                     <label className="text-brand-muted block text-[10px] uppercase">
-                      KETENTUAN PERTANDINGAN (OPSIONAL — PISAHKAN PER BARIS, KOSONGKAN UNTUK DEFAULT)
+                      KETENTUAN PERTANDINGAN (OPSIONAL — PISAHKAN PER BARIS,
+                      KOSONGKAN UNTUK DEFAULT)
                     </label>
                   </div>
                   <textarea
@@ -618,7 +621,10 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                     <button
                       type="button"
                       onClick={() =>
-                        setForm({ ...form, pricingMode: "PER_TEAM" })
+                        setForm((prev) => ({
+                          ...prev,
+                          pricingMode: "PER_TEAM",
+                        }))
                       }
                       className={`px-3 py-1.5 rounded-lg font-bold text-[10px] transition-all flex items-center gap-1.5 cursor-pointer ${
                         form.pricingMode === "PER_TEAM"
@@ -632,7 +638,10 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                     <button
                       type="button"
                       onClick={() =>
-                        setForm({ ...form, pricingMode: "PER_SLOT" })
+                        setForm((prev) => ({
+                          ...prev,
+                          pricingMode: "PER_SLOT",
+                        }))
                       }
                       className={`px-3 py-1.5 rounded-lg font-bold text-[10px] transition-all flex items-center gap-1.5 cursor-pointer ${
                         form.pricingMode === "PER_SLOT"
@@ -653,15 +662,16 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                       <label className="text-foreground block text-[11px]">
                         HTM PER TIM (IDR) *
                       </label>
-                      <input
+                      <SmartInput
                         type="number"
+                        min={0}
                         step={10000}
                         value={form.pricePerTeam}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            pricePerTeam: Number(e.target.value),
-                          })
+                        onValueChange={(val) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            pricePerTeam: val,
+                          }))
                         }
                         className="w-full bg-card border border-border-main rounded-xl p-2.5 text-brand-volt font-bold focus:outline-none focus:border-brand-volt transition-colors"
                       />
@@ -670,15 +680,17 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                       <label className="text-foreground block text-[11px]">
                         TOTAL JUMLAH TIM *
                       </label>
-                      <input
+                      <SmartInput
                         type="number"
                         min={2}
+                        step={1}
+                        emptyNumberFallback={2}
                         value={form.totalTeams}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            totalTeams: Number(e.target.value),
-                          })
+                        onValueChange={(val) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            totalTeams: val,
+                          }))
                         }
                         className="w-full bg-card border border-border-main rounded-xl p-2.5 text-brand-gold font-bold focus:outline-none focus:border-brand-volt transition-colors"
                       />
@@ -691,15 +703,16 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                       <label className="text-foreground block">
                         HARGA PER SLOT (IDR) *
                       </label>
-                      <input
+                      <SmartInput
                         type="number"
+                        min={0}
                         step={5000}
                         value={form.pricePerSlot}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            pricePerSlot: Number(e.target.value),
-                          })
+                        onValueChange={(val) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            pricePerSlot: val,
+                          }))
                         }
                         className="w-full bg-card border border-border-main rounded-xl p-2.5 text-brand-volt font-bold focus:outline-none focus:border-brand-volt transition-colors"
                       />
@@ -708,11 +721,17 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                       <label className="text-foreground block">
                         TOTAL KUOTA PEMAIN *
                       </label>
-                      <input
+                      <SmartInput
                         type="number"
+                        min={1}
+                        step={1}
+                        emptyNumberFallback={1}
                         value={form.maxSlots}
-                        onChange={(e) =>
-                          setForm({ ...form, maxSlots: Number(e.target.value) })
+                        onValueChange={(val) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            maxSlots: val,
+                          }))
                         }
                         className="w-full bg-card border border-border-main rounded-xl p-2.5 text-brand-gold font-bold focus:outline-none focus:border-brand-volt transition-colors"
                       />
@@ -726,11 +745,16 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                     <label className="text-brand-muted block text-[10px]">
                       SEWA LAPANGAN
                     </label>
-                    <input
+                    <SmartInput
                       type="number"
+                      min={0}
+                      step={10000}
                       value={form.pitchCost}
-                      onChange={(e) =>
-                        setForm({ ...form, pitchCost: Number(e.target.value) })
+                      onValueChange={(val) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          pitchCost: val,
+                        }))
                       }
                       className="w-full bg-card border border-border-main rounded-lg p-2 text-foreground font-bold focus:outline-none focus:border-brand-volt transition-colors"
                     />
@@ -741,14 +765,16 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                       <label className="text-brand-volt block text-[10px]">
                         HONOR WASIT
                       </label>
-                      <input
+                      <SmartInput
                         type="number"
+                        min={0}
+                        step={10000}
                         value={form.refereeFee}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            refereeFee: Number(e.target.value),
-                          })
+                        onValueChange={(val) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            refereeFee: val,
+                          }))
                         }
                         className="w-full bg-card border border-brand-volt/40 rounded-lg p-2 text-foreground font-bold focus:outline-none focus:border-brand-volt transition-colors"
                       />
@@ -760,14 +786,16 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                       <label className="text-brand-volt block text-[10px]">
                         HONOR MEDIA
                       </label>
-                      <input
+                      <SmartInput
                         type="number"
+                        min={0}
+                        step={10000}
                         value={form.photographerFee}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            photographerFee: Number(e.target.value),
-                          })
+                        onValueChange={(val) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            photographerFee: val,
+                          }))
                         }
                         className="w-full bg-card border border-brand-volt/40 rounded-lg p-2 text-foreground font-bold focus:outline-none focus:border-brand-volt transition-colors"
                       />
@@ -779,14 +807,16 @@ export const CreateEventDialog: React.FC<CreateEventDialogProps> = ({
                       <label className="text-brand-volt block text-[10px]">
                         AIR MINUM
                       </label>
-                      <input
+                      <SmartInput
                         type="number"
+                        min={0}
+                        step={5000}
                         value={form.otherCosts}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            otherCosts: Number(e.target.value),
-                          })
+                        onValueChange={(val) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            otherCosts: val,
+                          }))
                         }
                         className="w-full bg-card border border-brand-volt/40 rounded-lg p-2 text-foreground font-bold focus:outline-none focus:border-brand-volt transition-colors"
                       />

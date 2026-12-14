@@ -5,14 +5,23 @@ import Link from "next/link";
 import { Loader2, BarChart3, Radio } from "lucide-react";
 import { usePublicEventSchedule } from "../hooks/usePublicEventSchedule";
 import { useEventStandings } from "../hooks/useEventStandings";
-
+import { PremiumEventBanner } from "@/features/subscriptions/components/PremiumEventBanner";
+interface ManageEventStandingsInfo {
+  id: string;
+  scheduleStatus?: string | null;
+  maxSlots: number;
+  eventType: string;
+  isPremiumUnlocked: boolean;
+}
 interface EventStandingsPanelProps {
   eventId?: string;
   isEOView?: boolean;
+  event: ManageEventStandingsInfo;
 }
 
 export default function PublicEventStandingsTab({
   eventId,
+  event,
   isEOView = false,
 }: EventStandingsPanelProps) {
   // Cek apakah ada laga LIVE dari cache jadwal untuk mengaktifkan Smart Polling 10 detik
@@ -59,6 +68,14 @@ export default function PublicEventStandingsTab({
 
     return null;
   };
+
+  if (!event?.isPremiumUnlocked) {
+  return (
+    <div className="font-mono text-xs">
+      <PremiumEventBanner featureName="Klasemen Real-time" />
+    </div>
+  );
+}
 
   return (
     <div
@@ -126,16 +143,28 @@ export default function PublicEventStandingsTab({
                     <th className="py-3 px-2.5 sm:px-3 min-w-[140px] sm:min-w-[160px]">
                       TIM
                     </th>
-                    <th className="py-3 px-2 sm:px-2.5 text-center" title="Main">
+                    <th
+                      className="py-3 px-2 sm:px-2.5 text-center"
+                      title="Main"
+                    >
                       MP
                     </th>
-                    <th className="py-3 px-2 sm:px-2.5 text-center" title="Menang">
+                    <th
+                      className="py-3 px-2 sm:px-2.5 text-center"
+                      title="Menang"
+                    >
                       W
                     </th>
-                    <th className="py-3 px-2 sm:px-2.5 text-center" title="Seri">
+                    <th
+                      className="py-3 px-2 sm:px-2.5 text-center"
+                      title="Seri"
+                    >
                       D
                     </th>
-                    <th className="py-3 px-2 sm:px-2.5 text-center" title="Kalah">
+                    <th
+                      className="py-3 px-2 sm:px-2.5 text-center"
+                      title="Kalah"
+                    >
                       L
                     </th>
                     <th

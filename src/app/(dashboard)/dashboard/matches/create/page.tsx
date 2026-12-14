@@ -26,6 +26,7 @@ import { useTeams } from "@/features/teams/hooks/useTeams";
 import { useSearchTeamsForEo } from "@/features/events/hooks/useManageEvent";
 import { useCreateSparingMutation } from "@/features/sparing/hooks/useSparing";
 import { SparingCreationMode } from "@/features/sparing/api/sparingApi";
+import { SmartInput } from "@/components/common/SmartInput";
 
 export default function CreateSparingPage() {
   const router = useRouter();
@@ -216,12 +217,14 @@ export default function CreateSparingPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5 font-mono text-xs">
+            <form
+              onSubmit={handleSubmit}
+              className="space-y-5 font-mono text-xs"
+            >
               {/* TIM TUAN RUMAH */}
               <div className="space-y-1.5">
                 <label className="font-bold uppercase text-foreground flex items-center gap-1.5">
-                  TIM KAMU
-                  (TUAN RUMAH) *
+                  TIM KAMU (TUAN RUMAH) *
                 </label>
                 {isLoadingTeams ? (
                   <div className="p-3 rounded-xl bg-subcard text-brand-muted">
@@ -257,7 +260,7 @@ export default function CreateSparingPage() {
                 <div className="bg-subcard/60 border border-border-main rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="font-bold uppercase text-brand-gold flex items-center gap-1.5">
-                    PILIH TIM LAWAN *
+                      PILIH TIM LAWAN *
                     </span>
                     <button
                       type="button"
@@ -333,8 +336,8 @@ export default function CreateSparingPage() {
                                     }}
                                     className="text-[10px] font-bold text-brand-gold underline cursor-pointer"
                                   >
-                                    + Gunakan &quot;{debouncedOpponentQuery}&quot;
-                                    sebagai Tim Custom
+                                    + Gunakan &quot;{debouncedOpponentQuery}
+                                    &quot; sebagai Tim Custom
                                   </button>
                                 </div>
                               )}
@@ -407,8 +410,7 @@ export default function CreateSparingPage() {
 
                 <div className="space-y-1.5">
                   <label className="font-bold uppercase flex items-center gap-1">
-                    VENUE /
-                    LAPANGAN *
+                    VENUE / LAPANGAN *
                   </label>
                   <input
                     type="text"
@@ -435,8 +437,7 @@ export default function CreateSparingPage() {
 
                 <div className="space-y-1.5">
                   <label className="font-bold uppercase flex items-center gap-1">
-                    TANGGAL
-                    & JAM KICK-OFF *
+                    TANGGAL & JAM KICK-OFF *
                   </label>
                   <input
                     type="datetime-local"
@@ -449,31 +450,29 @@ export default function CreateSparingPage() {
 
                 <div className="space-y-1.5">
                   <label className="font-bold uppercase flex items-center gap-1">
-                    DURASI
-                    SEWA (MENIT)
+                    DURASI SEWA (MENIT)
                   </label>
                   <input
                     type="number"
                     min={30}
                     step={15}
                     value={durationMinutes}
-                    onChange={(e) =>
-                      setDurationMinutes(Number(e.target.value))
-                    }
+                    onChange={(e) => setDurationMinutes(Number(e.target.value))}
                     className="w-full bg-subcard border border-border-main focus:border-brand-volt p-3 rounded-xl outline-none"
                   />
                 </div>
 
                 <div className="sm:col-span-2 space-y-1.5">
                   <label className="font-bold uppercase">
-                    PATUNGAN LAPANGAN / TIM (RP — ISI 0 JIKA GRATIS)
+                    PATUNGAN LAPANGAN / TIM (ISI 0 JIKA GRATIS)
                   </label>
-                  <input
+                  <SmartInput
                     type="number"
                     min={0}
                     step={10000}
+                    placeholder="Contoh: 300000"
                     value={pricePerTeam}
-                    onChange={(e) => setPricePerTeam(Number(e.target.value))}
+                    onValueChange={setPricePerTeam}
                     className="w-full bg-subcard border border-border-main focus:border-brand-volt p-3 rounded-xl outline-none"
                   />
                 </div>
@@ -501,7 +500,9 @@ export default function CreateSparingPage() {
 
               <button
                 type="submit"
-                disabled={createSparingMutation.isPending || myTeams.length === 0}
+                disabled={
+                  createSparingMutation.isPending || myTeams.length === 0
+                }
                 className="w-full bg-btn-volt-bg text-btn-volt-text font-black py-4 rounded-2xl uppercase text-xs hover:opacity-90 transition-all flex items-center justify-center gap-2 shadow-xl cursor-pointer disabled:opacity-50"
               >
                 {createSparingMutation.isPending ? (

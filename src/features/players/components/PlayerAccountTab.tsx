@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Mail, Phone, Calendar, Save, Loader2 } from "lucide-react";
+import { SmartInput } from "@/components/common/SmartInput";
 
 export interface PlayerAccountFormValues {
   email: string;
@@ -44,11 +45,14 @@ export function PlayerAccountTab({
           <label className="text-brand-muted font-bold uppercase tracking-wider flex items-center gap-1.5">
             NOMOR WHATSAPP / HP
           </label>
-          <input
+          <SmartInput
             type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={15}
             placeholder="08xxxxxxxxxx"
             value={value.phone}
-            onChange={(e) => onChange({ ...value, phone: e.target.value })}
+            onValueChange={(val) => onChange({ ...value, phone: val })}
             className="w-full bg-subcard border border-border-main rounded-xl px-4 py-3 text-foreground focus:outline-none focus:border-brand-volt transition-colors"
           />
         </div>

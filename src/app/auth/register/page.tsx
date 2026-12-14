@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import Logo from "@/components/Logo";
 import { GoogleAuthButton } from "@/components/GoogleAuthButton";
+import { SmartInput } from "@/components/common/SmartInput";
 
 function RegisterFormContent() {
   const router = useRouter();
@@ -28,8 +29,7 @@ function RegisterFormContent() {
   const registerMutation = useRegisterMutation();
   const consumePendingAction = useAuthStore((s) => s.consumePendingAction);
 
-  const callbackUrl =
-    searchParams.get("callbackUrl") || "/dashboard";
+  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
   const actionContext = searchParams.get("action");
 
   const [step, setStep] = useState<1 | 2>(1);
@@ -247,14 +247,13 @@ function RegisterFormContent() {
                 <label className="text-foreground font-bold uppercase tracking-wider block">
                   NAMA LENGKAP *
                 </label>
-                <input
+                <SmartInput
                   type="text"
                   required={!isGoogleSession}
-                  placeholder="Contoh: Ahmad Ulis"
+                  maxLength={100}
+                  placeholder="Contoh: Diego Maradona"
                   value={form.fullName}
-                  onChange={(e) =>
-                    setForm({ ...form, fullName: e.target.value })
-                  }
+                  onValueChange={(val) => setForm({ ...form, fullName: val })}
                   className="w-full bg-subcard border border-border-main rounded-xl px-4 py-3 text-foreground placeholder-brand-muted/70 focus:outline-none focus:border-brand-volt transition-colors"
                 />
               </div>
@@ -292,11 +291,14 @@ function RegisterFormContent() {
                 <label className="text-foreground font-bold uppercase tracking-wider block">
                   NOMOR WHATSAPP / HP
                 </label>
-                <input
+                <SmartInput
                   type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  maxLength={15}
                   placeholder="081234567890"
                   value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  onValueChange={(val) => setForm({ ...form, phone: val })}
                   className="w-full bg-subcard border border-border-main rounded-xl px-4 py-3 text-foreground placeholder-brand-muted/70 focus:outline-none focus:border-brand-volt transition-colors"
                 />
               </div>
