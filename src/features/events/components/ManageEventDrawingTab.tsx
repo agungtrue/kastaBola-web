@@ -24,6 +24,7 @@ export interface ManageDrawingEventInfo {
   scheduleStatus?: string | null;
   maxSlots: number;
   eventType: string;
+  isPremiumUnlocked: boolean;
 }
 
 export interface ManageScheduleMatchItem {
@@ -44,7 +45,8 @@ export interface ManageScheduleMatchItem {
 }
 
 interface ManageEventDrawingTabProps {
-  hasActivePass: boolean;
+  isActivatingPremium?: boolean;
+  onActivateEventPremium?: () => void;
   event: ManageDrawingEventInfo;
   eventSlug: string;
   confirmedCount: number;
@@ -59,7 +61,8 @@ interface ManageEventDrawingTabProps {
 }
 
 export default function ManageEventDrawingTab({
-  hasActivePass,
+  onActivateEventPremium,
+  isActivatingPremium,
   event,
   eventSlug,
   confirmedCount,
@@ -85,15 +88,16 @@ export default function ManageEventDrawingTab({
     [scheduleMatches],
   );
 
-  // HIDE KONTEN JADWAL & BAGAN SEPENUHNYA JIKA BELUM PUNYA PAKET AKTIF
-  if (!hasActivePass) {
+  // HIDE KONTEN JADWAL & BAGAN SEPENUHNYA JIKA BELUM UNLOCKED
+  if (!event?.isPremiumUnlocked) {
     return (
       <div className="font-mono text-xs">
         <PremiumEventBanner
           featureName="Generator Jadwal & Bagan Pertandingan"
-          description="Fitur ini adalah bagian dari Premium Event KastaBola. Aktifkan paket PAY PER EVENT atau Monthly Pass untuk membuat jadwal otomatis, klasemen real-time, mengoperasikan Match Engine, dan melihat Final Draw (Semi/Final)"
-          pricingHref="/pricing"
-          ctaLabel="UPGRADE KE PREMIUM"
+          description="Fitur ini adalah bagian dari Premium Event KastaBola. Aktifkan untuk menggunakan kuota paket aktif Anda dan membuka jadwal otomatis, klasemen real-time, Match Engine, serta Final Draw."
+          onAction={onActivateEventPremium}
+          isLoading={isActivatingPremium}
+          ctaLabel="AKTIFKAN JADWAL & BAGAN (PRO)"
         />
       </div>
     );

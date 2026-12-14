@@ -19,6 +19,7 @@ import {
   ScheduleTimeSummary,
 } from "../api/manageEventApi";
 import ScheduleTimeBudgetBar from "./ScheduleTimeBudgetBar";
+import { SmartInput } from "@/components/common/SmartInput";
 
 interface ScheduleGeneratorModalProps {
   isOpen: boolean;
@@ -371,12 +372,14 @@ export default function ScheduleGeneratorModal({
                 <label className="text-[9px] text-brand-muted uppercase block font-bold">
                   MAIN PER TIM (FASE KLASEMEN)
                 </label>
-                <input
+                <SmartInput
                   type="number"
                   min={1}
                   max={Math.max(1, confirmedTeamCount - 1)}
+                  step={1}
+                  emptyNumberFallback={1}
                   value={matchesPerTeam}
-                  onChange={(e) => setMatchesPerTeam(Number(e.target.value))}
+                  onValueChange={setMatchesPerTeam}
                   className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
                 />
                 <p className="text-[9px] text-brand-muted mt-1">
@@ -414,15 +417,14 @@ export default function ScheduleGeneratorModal({
               <label className="text-[9px] text-brand-muted uppercase block font-bold">
                 SEWA (MENIT)
               </label>
-              <input
+              <SmartInput
                 type="number"
                 min={30}
                 max={720}
                 step={15}
+                emptyNumberFallback={30}
                 value={rentalDurationMinutes}
-                onChange={(e) =>
-                  setRentalDurationMinutes(Number(e.target.value))
-                }
+                onValueChange={setRentalDurationMinutes}
                 className="w-full bg-card border border-brand-volt/40 rounded-xl px-2.5 py-1.5 text-xs font-black text-brand-volt outline-none mt-1 focus:border-brand-volt transition-colors"
               />
             </div>
@@ -431,10 +433,10 @@ export default function ScheduleGeneratorModal({
               <label className="text-[9px] text-brand-muted uppercase block font-bold">
                 KICK-OFF AWAL
               </label>
-              <input
+              <SmartInput
                 type="time"
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
+                onValueChange={setStartTime}
                 className="w-full bg-card border border-border-main rounded-xl px-2 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
               />
             </div>
@@ -443,14 +445,14 @@ export default function ScheduleGeneratorModal({
               <label className="text-[9px] text-brand-muted uppercase block font-bold">
                 PER GAME (MNT)
               </label>
-              <input
+              <SmartInput
                 type="number"
                 min={5}
                 max={120}
+                step={1}
+                emptyNumberFallback={5}
                 value={matchDurationMinutes}
-                onChange={(e) =>
-                  setMatchDurationMinutes(Number(e.target.value))
-                }
+                onValueChange={setMatchDurationMinutes}
                 className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
               />
             </div>
@@ -459,12 +461,14 @@ export default function ScheduleGeneratorModal({
               <label className="text-[9px] text-brand-muted uppercase block font-bold">
                 JEDA (MENIT)
               </label>
-              <input
+              <SmartInput
                 type="number"
                 min={0}
                 max={60}
+                step={1}
+                emptyNumberFallback={0}
                 value={breakMinutes}
-                onChange={(e) => setBreakMinutes(Number(e.target.value))}
+                onValueChange={setBreakMinutes}
                 className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
               />
             </div>
@@ -473,12 +477,14 @@ export default function ScheduleGeneratorModal({
               <label className="text-[9px] text-brand-muted uppercase block font-bold">
                 JML LAPANGAN
               </label>
-              <input
+              <SmartInput
                 type="number"
                 min={1}
                 max={10}
+                step={1}
+                emptyNumberFallback={1}
                 value={pitchCount}
-                onChange={(e) => setPitchCount(Number(e.target.value))}
+                onValueChange={setPitchCount}
                 className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
               />
             </div>
@@ -515,10 +521,8 @@ export default function ScheduleGeneratorModal({
             {matches.length > 0 ? (
               <div className="space-y-2">
                 {matches.map((m) => {
-                  const homeLogo =
-                    m.homeLogoUrl || null;
-                  const awayLogo =
-                    m.awayLogoUrl || null;
+                  const homeLogo = m.homeLogoUrl || null;
+                  const awayLogo = m.awayLogoUrl || null;
                   const homeName =
                     typeof m.homeTeam === "string"
                       ? m.homeTeam

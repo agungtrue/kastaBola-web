@@ -30,6 +30,7 @@ import {
   useUpdateOrganizer,
 } from "@/features/organizers/hooks/useOrganizers";
 import ImageUploader from "@/components/common/ImageUploader";
+import { SmartInput } from "@/components/common/SmartInput";
 
 interface OrganizerFormData {
   name: string;
@@ -102,7 +103,7 @@ export default function EOManageProfilePage() {
   );
 
   const eoEvents = organizer?.events ?? [];
-  const isVerified = false
+  const isVerified = false;
 
   const handleSlugChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawSlug = e.target.value
@@ -522,8 +523,7 @@ export default function EOManageProfilePage() {
                 <div className="bg-card border border-border-main rounded-3xl p-6 sm:p-8 space-y-5">
                   <div className="border-b border-border-main pb-3 flex items-center justify-between">
                     <h3 className="font-bold text-sm text-brand-volt uppercase tracking-wider flex items-center gap-2">
-                      REKENING PEMBAYARAN
-                      RESMI
+                      REKENING PEMBAYARAN RESMI
                     </h3>
                     {/* <span className="text-[10px] text-brand-muted uppercase">
                       PAYMENT RECEIVER
@@ -550,14 +550,16 @@ export default function EOManageProfilePage() {
                       <label className="text-foreground font-bold uppercase">
                         NOMOR REKENING / ID E-WALLET
                       </label>
-                      <input
+                      <SmartInput
                         type="text"
+                        inputMode="numeric"
+                        maxLength={25}
                         placeholder="Contoh: 8830912831"
                         value={formData.accountNumber}
-                        onChange={(e) =>
+                        onValueChange={(val) =>
                           setFormData({
                             ...formData,
-                            accountNumber: e.target.value,
+                            accountNumber: String(val).replace(/\D/g, ""),
                           })
                         }
                         className="w-full bg-subcard border border-border-main focus:border-brand-volt text-brand-volt placeholder-brand-muted/70 p-3.5 rounded-xl outline-none font-bold tracking-wider transition-colors"
@@ -616,7 +618,7 @@ export default function EOManageProfilePage() {
 
                 <button
                   type="button"
-                  onClick={() => router.push('/dashboard/eo')}
+                  onClick={() => router.push("/dashboard/eo")}
                   className="bg-btn-volt-bg text-btn-volt-text font-black px-4 py-2.5 rounded-xl uppercase text-xs hover:opacity-90 transition-all flex items-center gap-1.5 shadow-lg shadow-brand-volt/10 shrink-0 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />

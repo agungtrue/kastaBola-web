@@ -57,6 +57,7 @@ import ScoreOnlyModal, {
 import { useUnlockEventPremiumMutation } from "@/features/sparing/hooks/useSparing";
 import ImageUploader from "@/components/common/ImageUploader";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
+import { SmartInput } from "@/components/common/SmartInput";
 
 interface PendingRegistration {
   id: string;
@@ -1538,11 +1539,14 @@ export default function EOManageEventPage() {
                     <label className="text-foreground font-bold uppercase">
                       NO. WHATSAPP
                     </label>
-                    <input
+                    <SmartInput
                       type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      maxLength={15}
                       placeholder="0812..."
                       value={contactPhone}
-                      onChange={(e) => setContactPhone(e.target.value)}
+                      onValueChange={setContactPhone}
                       className="w-full bg-subcard border border-border-main focus:border-brand-volt text-foreground placeholder-brand-muted/70 p-3 rounded-xl outline-none transition-colors"
                     />
                   </div>
@@ -1567,7 +1571,24 @@ export default function EOManageEventPage() {
           {/* TAB 4: CONTROL PANEL JADWAL & BAGAN (STEP 3 & STEP 4 INTEGRATED UI) */}
           {activeTab === "DRAWING" && (
             <ManageEventDrawingTab
-              hasActivePass={hasActivePass}
+              isActivatingPremium={unlockPremiumMutation.isPending}
+              onActivateEventPremium={() =>
+                unlockPremiumMutation.mutate(event.id, {
+                  onError: (err: any) => {
+                    if (err?.response?.data?.statusCode === 403) {
+                      toast.info(
+                        "Kuota premium fitur kosong. Silakan pilih paket di halaman Harga.",
+                      );
+                      window.location.href = "/pricing";
+                    } else {
+                      toast.error(
+                        err?.response?.data?.message ||
+                          "Gagal mengaktifkan fitur Pro.",
+                      );
+                    }
+                  },
+                })
+              }
               event={event}
               eventSlug={event.slug}
               confirmedCount={confirmedList.length}
@@ -1598,7 +1619,11 @@ export default function EOManageEventPage() {
 
           {/* TAB 5:STANDINGS */}
           {activeTab === "STANDINGS" && (
-            <PublicEventStandingsTab eventId={event?.id} isEOView />
+            <PublicEventStandingsTab
+              eventId={event?.id}
+              event={event}
+              isEOView
+            />
           )}
 
           {/* TAB 6: FINANCIAL P&L & VENDOR OPS */}
