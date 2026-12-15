@@ -218,6 +218,7 @@ export function useTeamDetailManager() {
 
   return {
     slug,
+    user,
     teamData,
     userTeams,
     isLoading,
