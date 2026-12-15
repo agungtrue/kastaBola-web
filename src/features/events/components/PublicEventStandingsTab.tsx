@@ -11,7 +11,7 @@ interface ManageEventStandingsInfo {
   scheduleStatus?: string | null;
   maxSlots: number;
   eventType: string;
-  isPremiumUnlocked: boolean;
+  isPremiumUnlocked?: boolean;
 }
 interface EventStandingsPanelProps {
   eventId?: string;
@@ -70,12 +70,26 @@ export default function PublicEventStandingsTab({
   };
 
   if (!event?.isPremiumUnlocked) {
-  return (
-    <div className="font-mono text-xs">
-      <PremiumEventBanner featureName="Klasemen Real-time" />
-    </div>
-  );
-}
+    return (
+      <div
+        className={
+          isEOView
+            ? "w-full space-y-6 font-mono text-xs"
+            : "max-w-5xl mx-auto mt-6 space-y-6 font-mono text-xs"
+        }
+      >
+        <PremiumEventBanner
+          featureName="Klasemen Real-time"
+          description={
+            isEOView
+              ? undefined
+              : "Fitur klasemen real-time belum diaktifkan oleh penyelenggara untuk event ini."
+          }
+          infoOnly={!isEOView}
+        />
+      </div>
+    );
+  }
 
   return (
     <div
