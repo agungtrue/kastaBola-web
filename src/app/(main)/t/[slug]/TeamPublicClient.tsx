@@ -28,6 +28,7 @@ export default function TeamPublicClient() {
   const router = useRouter();
   const {
     slug,
+    user,
     teamData,
     userTeams,
     isLoading,
@@ -335,6 +336,7 @@ export default function TeamPublicClient() {
               teamName={teamData.team.name}
               teamLogoUrl={teamData.team?.logoUrl ?? ""}
               players={players}
+              user={user}
               isOwner={isOwner}
               onGoToRoster={() => setActiveTab("roster")}
             />
