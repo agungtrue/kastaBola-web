@@ -1076,7 +1076,7 @@ export default function EventPublicClient() {
 
         {/* TAB 3: KLASEMEN GRUP */}
         {showStandingsTab && activeTab === "STANDINGS" && (
-          <PublicEventStandingsTab eventId={event?.id} />
+          <PublicEventStandingsTab eventId={event?.id} event={event} />
         )}
 
         {/* TAB 4: TOP STATS LEADERBOARD */}

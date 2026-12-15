@@ -91,7 +91,7 @@ export default function ManageEventDrawingTab({
   // HIDE KONTEN JADWAL & BAGAN SEPENUHNYA JIKA BELUM UNLOCKED
   if (!event?.isPremiumUnlocked) {
     return (
-      <div className="font-mono text-xs">
+      <div className="space-y-6 font-mono text-xs">
         <PremiumEventBanner
           featureName="Generator Jadwal & Bagan Pertandingan"
           description="Fitur ini adalah bagian dari Premium Event KastaBola. Aktifkan untuk menggunakan kuota paket aktif Anda dan membuka jadwal otomatis, klasemen real-time, Match Engine, serta Final Draw."
