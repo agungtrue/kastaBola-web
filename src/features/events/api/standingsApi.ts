@@ -57,6 +57,10 @@ export interface EventStandingsData {
   isGroupStageCompleted: boolean;
   isKnockoutSeeded: boolean;
   standings: StandingRow[];
+  groupStandings?: {
+    groupName: string; // "A", "B", "C", "D"
+    standings: StandingRow[];
+  }[];
 }
 
 export const standingsApi = {

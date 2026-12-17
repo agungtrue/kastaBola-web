@@ -87,6 +87,7 @@ export default function ScheduleGeneratorModal({
   const [pitchCount, setPitchCount] = useState(1);
   const [matchesPerTeam, setMatchesPerTeam] = useState(3);
   const [includeThirdPlace, setIncludeThirdPlace] = useState(false);
+  const [groupCount, setGroupCount] = useState(1);
 
   // Sinkronkan form dengan data tersimpan di server saat modal dibuka / setelah Auto-Fit
   useEffect(() => {
@@ -118,8 +119,21 @@ export default function ScheduleGeneratorModal({
 
     if (n >= 2) {
       if (format === "LEAGUE_KNOCKOUT") {
+        const safeGroupCount = Math.max(
+          1,
+          Math.min(Number(groupCount) || 1, Math.floor(n / 2)),
+        );
         const groupMatches = Math.floor((n * safeMatchesPerTeam) / 2);
-        const koMatches = includeThirdPlace ? 4 : 3; // 2 Semifinal + 1 Final (+1 Juara 3 jika aktif)
+
+        // Fase gugur mengikuti jumlah grup
+        let koMatches = 0;
+        if (safeGroupCount === 4) {
+          // 4 Perempat Final + 2 Semifinal + 1 Final (+1 Juara 3 jika aktif)
+          koMatches = includeThirdPlace ? 8 : 7;
+        } else {
+          // 1, 2, atau 3 grup: 2 Semifinal + 1 Final (+1 Juara 3 jika aktif)
+          koMatches = includeThirdPlace ? 4 : 3;
+        }
         expectedMatches = groupMatches + koMatches;
       } else if (format === "KNOCKOUT") {
         expectedMatches = n - 1;
@@ -187,6 +201,7 @@ export default function ScheduleGeneratorModal({
     matchDurationMinutes,
     breakMinutes,
     pitchCount,
+    groupCount,
   ]);
 
   if (!isOpen) return null;
@@ -205,6 +220,7 @@ export default function ScheduleGeneratorModal({
     pitchCount: Math.max(1, Number(pitchCount) || 1),
     ...(format === "LEAGUE_KNOCKOUT"
       ? {
+          groupCount: Math.max(1, Number(groupCount) || 1),
           matchesPerTeam: Math.max(1, Number(matchesPerTeam) || 3),
           includeThirdPlace,
         }
@@ -367,15 +383,37 @@ export default function ScheduleGeneratorModal({
           </div>
 
           {format === "LEAGUE_KNOCKOUT" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-subcard border border-brand-volt/30 rounded-2xl p-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-subcard border border-brand-volt/30 rounded-2xl p-3.5">
               <div>
                 <label className="text-[9px] text-brand-muted uppercase block font-bold">
-                  MAIN PER TIM (FASE KLASEMEN)
+                  JUMLAH GRUP
                 </label>
                 <SmartInput
                   type="number"
                   min={1}
-                  max={Math.max(1, confirmedTeamCount - 1)}
+                  max={Math.max(1, Math.floor(confirmedTeamCount / 2))}
+                  step={1}
+                  emptyNumberFallback={1}
+                  value={groupCount}
+                  onValueChange={setGroupCount}
+                  className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
+                />
+                <p className="text-[9px] text-brand-muted mt-1">
+                  1 = Liga tunggal, 2 = Grup A-B, 4 = Grup A-D (QF).
+                </p>
+              </div>
+
+              <div>
+                <label className="text-[9px] text-brand-muted uppercase block font-bold">
+                  MAIN PER TIM (FASE GRUP)
+                </label>
+                <SmartInput
+                  type="number"
+                  min={1}
+                  max={Math.max(
+                    1,
+                    Math.ceil(confirmedTeamCount / Math.max(1, groupCount)) - 1,
+                  )}
                   step={1}
                   emptyNumberFallback={1}
                   value={matchesPerTeam}
@@ -383,7 +421,7 @@ export default function ScheduleGeneratorModal({
                   className="w-full bg-card border border-border-main rounded-xl px-2.5 py-1.5 text-xs font-bold text-foreground outline-none mt-1 focus:border-brand-volt transition-colors"
                 />
                 <p className="text-[9px] text-brand-muted mt-1">
-                  Default 3x main per tim (diundi), lalu Top 4 masuk Semifinal.
+                  Jumlah laga tiap tim di dalam grupnya (maks tim/grup - 1).
                 </p>
               </div>
 

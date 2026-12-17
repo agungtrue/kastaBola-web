@@ -197,6 +197,7 @@ export interface GenerateSchedulePayload {
   includeThirdPlace?: boolean;
   autoFitDuration?: boolean;
   shuffle?: boolean;
+  groupCount?: number;
 }
 
 export interface PublishScheduleResponse {
