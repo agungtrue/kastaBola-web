@@ -500,7 +500,7 @@ export default function EOManageEventPage() {
               toast.info(
                 "Undangan terkirim ke Kapten Tim. Slot terkunci setelah kapten menyetujui.",
               );
-              setActiveTab("PENDING");
+              // setActiveTab("PENDING");
             }
           },
         },

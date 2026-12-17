@@ -44,6 +44,24 @@ export default function PublicEventStandingsTab({
   const qualificationSlots = standingData?.qualificationSlots ?? 4;
 
   const getRankStatus = (rank: number) => {
+    if (isMultiGroup) {
+      // Di mode multi-grup, yang lolos per grup adalah Top 2
+      const perGroupQualifiers = 2;
+      if (rank <= perGroupQualifiers) {
+        const stageName =
+          groupsToRender.length >= 4 ? "PEREMPAT FINAL" : "SEMIFINAL";
+        return {
+          label: isGroupStageCompleted
+            ? `LOLOS ${stageName}`
+            : `ZONA ${stageName}`,
+          isChampion: false,
+          isQualified: true,
+        };
+      }
+      return null;
+    }
+
+    // Single group (logika lama tetap sama)
     if (qualificationSlots === 1) {
       if (rank === 1) {
         return {
@@ -90,6 +108,13 @@ export default function PublicEventStandingsTab({
       </div>
     );
   }
+
+  const groupsToRender =
+    standingData?.groupStandings && standingData.groupStandings.length > 1
+      ? standingData.groupStandings
+      : [{ groupName: "", standings }];
+
+  const isMultiGroup = groupsToRender.length > 1;
 
   return (
     <div
@@ -149,214 +174,228 @@ export default function PublicEventStandingsTab({
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto rounded-2xl border border-border-main">
-              <table className="w-full text-left border-collapse tabular-nums">
-                <thead>
-                  <tr className="bg-subcard border-b border-border-main text-[10px] text-brand-muted uppercase">
-                    <th className="py-3 px-2.5 sm:px-3 text-center w-10">#</th>
-                    <th className="py-3 px-2.5 sm:px-3 min-w-[140px] sm:min-w-[160px]">
-                      TIM
-                    </th>
-                    <th
-                      className="py-3 px-2 sm:px-2.5 text-center"
-                      title="Main"
-                    >
-                      MP
-                    </th>
-                    <th
-                      className="py-3 px-2 sm:px-2.5 text-center"
-                      title="Menang"
-                    >
-                      W
-                    </th>
-                    <th
-                      className="py-3 px-2 sm:px-2.5 text-center"
-                      title="Seri"
-                    >
-                      D
-                    </th>
-                    <th
-                      className="py-3 px-2 sm:px-2.5 text-center"
-                      title="Kalah"
-                    >
-                      L
-                    </th>
-                    <th
-                      className="py-3 px-2 sm:px-2.5 text-center"
-                      title="Gol Masuk"
-                    >
-                      GF
-                    </th>
-                    <th
-                      className="py-3 px-2 sm:px-2.5 text-center"
-                      title="Gol Kebobolan"
-                    >
-                      GA
-                    </th>
-                    <th
-                      className="py-3 px-2 sm:px-2.5 text-center"
-                      title="Selisih Gol"
-                    >
-                      GD
-                    </th>
-                    <th className="py-3 px-2.5 sm:px-3 text-center text-brand-volt font-black">
-                      PTS
-                    </th>
-                    <th className="py-3 px-3 text-center hidden md:table-cell">
-                      LAGA
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-main text-xs">
-                  {standings.map((row) => {
-                    const rankStatus = getRankStatus(row.rank);
-                    const form = row.form ?? [];
+            <div className="space-y-6">
+              {groupsToRender.map((group) => (
+                <div key={group.groupName || "SINGLE"} className="space-y-2.5">
+                  {group.groupName && (
+                    <h3 className="text-xs font-black text-brand-volt uppercase tracking-wider px-1">
+                      GRUP {group.groupName}
+                    </h3>
+                  )}
 
-                    const teamContent = (
-                      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-                        <div className="w-7 h-7 rounded-full bg-card border border-border-main flex items-center justify-center font-bold text-[10px] text-brand-volt shrink-0 overflow-hidden">
-                          {row.teamLogoUrl ? (
-                            <img
-                              src={row.teamLogoUrl}
-                              alt={row.teamName}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            row.teamName.slice(0, 2).toUpperCase()
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <p className="font-black text-foreground uppercase truncate">
-                              {row.teamName}
-                            </p>
-                            {row.isPlayingLive && (
-                              <span className="px-1.5 py-0.5 rounded bg-brand-volt/15 border border-brand-volt/40 text-brand-volt text-[8px] font-black uppercase tracking-wider shrink-0 animate-pulse">
-                                LIVE
-                              </span>
-                            )}
-                          </div>
-                          {rankStatus && (
-                            <span
-                              className={`inline-block mt-0.5 text-[9px] font-black uppercase tracking-wider ${
-                                rankStatus.isChampion
-                                  ? "text-brand-gold"
-                                  : "text-brand-volt"
+                  <div className="overflow-x-auto rounded-2xl border border-border-main">
+                    <table className="w-full text-left border-collapse tabular-nums">
+                      <thead>
+                        <tr className="bg-subcard border-b border-border-main text-[10px] text-brand-muted uppercase">
+                          <th className="py-3 px-2.5 sm:px-3 text-center w-10">
+                            #
+                          </th>
+                          <th className="py-3 px-2.5 sm:px-3 min-w-[140px] sm:min-w-[160px]">
+                            TIM
+                          </th>
+                          <th
+                            className="py-3 px-2 sm:px-2.5 text-center"
+                            title="Main"
+                          >
+                            MP
+                          </th>
+                          <th
+                            className="py-3 px-2 sm:px-2.5 text-center"
+                            title="Menang"
+                          >
+                            W
+                          </th>
+                          <th
+                            className="py-3 px-2 sm:px-2.5 text-center"
+                            title="Seri"
+                          >
+                            D
+                          </th>
+                          <th
+                            className="py-3 px-2 sm:px-2.5 text-center"
+                            title="Kalah"
+                          >
+                            L
+                          </th>
+                          <th
+                            className="py-3 px-2 sm:px-2.5 text-center"
+                            title="Gol Masuk"
+                          >
+                            GF
+                          </th>
+                          <th
+                            className="py-3 px-2 sm:px-2.5 text-center"
+                            title="Gol Kebobolan"
+                          >
+                            GA
+                          </th>
+                          <th
+                            className="py-3 px-2 sm:px-2.5 text-center"
+                            title="Selisih Gol"
+                          >
+                            GD
+                          </th>
+                          <th className="py-3 px-2.5 sm:px-3 text-center text-brand-volt font-black">
+                            PTS
+                          </th>
+                          <th className="py-3 px-3 text-center hidden md:table-cell">
+                            LAGA
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border-main text-xs">
+                        {group.standings.map((row) => {
+                          const rankStatus = getRankStatus(row.rank);
+                          const form = row.form ?? [];
+
+                          const teamContent = (
+                            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                              <div className="w-7 h-7 rounded-full bg-card border border-border-main flex items-center justify-center font-bold text-[10px] text-brand-volt shrink-0 overflow-hidden">
+                                {row.teamLogoUrl ? (
+                                  <img
+                                    src={row.teamLogoUrl}
+                                    alt={row.teamName}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  row.teamName.slice(0, 2).toUpperCase()
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <p className="font-black text-foreground uppercase truncate">
+                                    {row.teamName}
+                                  </p>
+                                  {row.isPlayingLive && (
+                                    <span className="px-1.5 py-0.5 rounded bg-brand-volt/15 border border-brand-volt/40 text-brand-volt text-[8px] font-black uppercase tracking-wider shrink-0 animate-pulse">
+                                      LIVE
+                                    </span>
+                                  )}
+                                </div>
+                                {rankStatus && (
+                                  <span
+                                    className={`inline-block mt-0.5 text-[9px] font-black uppercase tracking-wider ${
+                                      rankStatus.isChampion
+                                        ? "text-brand-gold"
+                                        : "text-brand-volt"
+                                    }`}
+                                  >
+                                    {rankStatus.label}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          );
+
+                          return (
+                            <tr
+                              key={row.id}
+                              className={`transition-colors ${
+                                row.isPlayingLive
+                                  ? "border-l-2 border-l-brand-volt"
+                                  : ""
+                              } ${
+                                rankStatus?.isChampion
+                                  ? "bg-brand-gold/10 hover:bg-brand-gold/15"
+                                  : rankStatus?.isQualified
+                                    ? "bg-brand-volt/5 hover:bg-brand-volt/10"
+                                    : "bg-card hover:bg-subcard/70"
                               }`}
                             >
-                              {rankStatus.label}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    );
-
-                    return (
-                      <tr
-                        key={row.id}
-                        className={`transition-colors ${
-                          row.isPlayingLive
-                            ? "border-l-2 border-l-brand-volt"
-                            : ""
-                        } ${
-                          rankStatus?.isChampion
-                            ? "bg-brand-gold/10 hover:bg-brand-gold/15"
-                            : rankStatus?.isQualified
-                              ? "bg-brand-volt/5 hover:bg-brand-volt/10"
-                              : "bg-card hover:bg-subcard/70"
-                        }`}
-                      >
-                        {/* RANK */}
-                        <td className="py-3 px-2.5 sm:px-3 text-center font-black">
-                          <span
-                            className={`inline-flex items-center justify-center w-6 h-6 rounded-lg text-[11px] ${
-                              rankStatus?.isChampion
-                                ? "bg-brand-gold text-black"
-                                : rankStatus?.isQualified
-                                  ? "bg-brand-volt text-btn-volt-text"
-                                  : "bg-subcard text-brand-muted"
-                            }`}
-                          >
-                            {row.rank}
-                          </span>
-                        </td>
-
-                        {/* NAMA & LOGO TIM */}
-                        <td className="py-3 px-2.5 sm:px-3">
-                          {row.teamSlug ? (
-                            <Link
-                              href={`/t/${row.teamSlug}`}
-                              className="hover:opacity-80 transition-opacity block"
-                            >
-                              {teamContent}
-                            </Link>
-                          ) : (
-                            teamContent
-                          )}
-                        </td>
-
-                        {/* STATISTIK PERTANDINGAN (TERMASUK GF & GA DI MOBILE) */}
-                        <td className="py-3 px-2 sm:px-2.5 text-center font-bold text-foreground">
-                          {row.played}
-                        </td>
-                        <td className="py-3 px-2 sm:px-2.5 text-center text-emerald-500 dark:text-emerald-400 font-bold">
-                          {row.won}
-                        </td>
-                        <td className="py-3 px-2 sm:px-2.5 text-center text-brand-muted font-bold">
-                          {row.drawn}
-                        </td>
-                        <td className="py-3 px-2 sm:px-2.5 text-center text-red-500 dark:text-red-400 font-bold">
-                          {row.lost}
-                        </td>
-                        <td className="py-3 px-2 sm:px-2.5 text-center text-brand-muted">
-                          {row.goalsFor}
-                        </td>
-                        <td className="py-3 px-2 sm:px-2.5 text-center text-brand-muted">
-                          {row.goalsAgainst}
-                        </td>
-                        <td className="py-3 px-2 sm:px-2.5 text-center font-bold text-foreground">
-                          {row.goalDifference > 0
-                            ? `+${row.goalDifference}`
-                            : row.goalDifference}
-                        </td>
-
-                        {/* POIN */}
-                        <td className="py-3 px-2.5 sm:px-3 text-center">
-                          <span className="font-black text-sm text-brand-volt">
-                            {row.points}
-                          </span>
-                        </td>
-
-                        {/* 5 LAGA TERAKHIR */}
-                        <td className="py-3 px-3 hidden md:table-cell">
-                          <div className="flex items-center justify-center gap-1">
-                            {form.length > 0 ? (
-                              form.map((res, idx) => (
+                              {/* RANK */}
+                              <td className="py-3 px-2.5 sm:px-3 text-center font-black">
                                 <span
-                                  key={idx}
-                                  className={`w-5 h-5 rounded text-[9px] font-black flex items-center justify-center ${
-                                    res === "W"
-                                      ? "bg-emerald-500/20 text-emerald-500 dark:text-emerald-400 border border-emerald-500/30"
-                                      : res === "L"
-                                        ? "bg-red-500/20 text-red-500 dark:text-red-400 border border-red-500/30"
-                                        : "bg-subcard text-brand-muted border border-border-main"
+                                  className={`inline-flex items-center justify-center w-6 h-6 rounded-lg text-[11px] ${
+                                    rankStatus?.isChampion
+                                      ? "bg-brand-gold text-black"
+                                      : rankStatus?.isQualified
+                                        ? "bg-brand-volt text-btn-volt-text"
+                                        : "bg-subcard text-brand-muted"
                                   }`}
                                 >
-                                  {res}
+                                  {row.rank}
                                 </span>
-                              ))
-                            ) : (
-                              <span className="text-[10px] text-brand-muted">
-                                -
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                              </td>
+
+                              {/* NAMA & LOGO TIM */}
+                              <td className="py-3 px-2.5 sm:px-3">
+                                {row.teamSlug ? (
+                                  <Link
+                                    href={`/t/${row.teamSlug}`}
+                                    className="hover:opacity-80 transition-opacity block"
+                                  >
+                                    {teamContent}
+                                  </Link>
+                                ) : (
+                                  teamContent
+                                )}
+                              </td>
+
+                              {/* STATISTIK PERTANDINGAN (TERMASUK GF & GA DI MOBILE) */}
+                              <td className="py-3 px-2 sm:px-2.5 text-center font-bold text-foreground">
+                                {row.played}
+                              </td>
+                              <td className="py-3 px-2 sm:px-2.5 text-center text-emerald-500 dark:text-emerald-400 font-bold">
+                                {row.won}
+                              </td>
+                              <td className="py-3 px-2 sm:px-2.5 text-center text-brand-muted font-bold">
+                                {row.drawn}
+                              </td>
+                              <td className="py-3 px-2 sm:px-2.5 text-center text-red-500 dark:text-red-400 font-bold">
+                                {row.lost}
+                              </td>
+                              <td className="py-3 px-2 sm:px-2.5 text-center text-brand-muted">
+                                {row.goalsFor}
+                              </td>
+                              <td className="py-3 px-2 sm:px-2.5 text-center text-brand-muted">
+                                {row.goalsAgainst}
+                              </td>
+                              <td className="py-3 px-2 sm:px-2.5 text-center font-bold text-foreground">
+                                {row.goalDifference > 0
+                                  ? `+${row.goalDifference}`
+                                  : row.goalDifference}
+                              </td>
+
+                              {/* POIN */}
+                              <td className="py-3 px-2.5 sm:px-3 text-center">
+                                <span className="font-black text-sm text-brand-volt">
+                                  {row.points}
+                                </span>
+                              </td>
+
+                              {/* 5 LAGA TERAKHIR */}
+                              <td className="py-3 px-3 hidden md:table-cell">
+                                <div className="flex items-center justify-center gap-1">
+                                  {form.length > 0 ? (
+                                    form.map((res, idx) => (
+                                      <span
+                                        key={idx}
+                                        className={`w-5 h-5 rounded text-[9px] font-black flex items-center justify-center ${
+                                          res === "W"
+                                            ? "bg-emerald-500/20 text-emerald-500 dark:text-emerald-400 border border-emerald-500/30"
+                                            : res === "L"
+                                              ? "bg-red-500/20 text-red-500 dark:text-red-400 border border-red-500/30"
+                                              : "bg-subcard text-brand-muted border border-border-main"
+                                        }`}
+                                      >
+                                        {res}
+                                      </span>
+                                    ))
+                                  ) : (
+                                    <span className="text-[10px] text-brand-muted">
+                                      -
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))}
             </div>
 
             {/* FOOTER LEGEND */}
@@ -370,13 +409,15 @@ export default function PublicEventStandingsTab({
                   }`}
                 />
                 <span>
-                  {qualificationSlots > 1
-                    ? `Top ${qualificationSlots} Klasemen otomatis lolos ke ${
-                        qualificationSlots === 2 ? "Final" : "Semifinal"
-                      }`
-                    : isGroupStageCompleted
-                      ? "Juara ditentukan dari peringkat #1 klasemen akhir"
-                      : "Peringkat #1 Puncak Klasemen"}
+                  {isMultiGroup
+                    ? "Top tiap grup otomatis lolos ke fase gugur"
+                    : qualificationSlots > 1
+                      ? `Top ${qualificationSlots} Klasemen otomatis lolos ke ${
+                          qualificationSlots === 2 ? "Final" : "Semifinal"
+                        }`
+                      : isGroupStageCompleted
+                        ? "Juara ditentukan dari peringkat #1 klasemen akhir"
+                        : "Peringkat #1 Puncak Klasemen"}
                 </span>
               </div>
               <span>
