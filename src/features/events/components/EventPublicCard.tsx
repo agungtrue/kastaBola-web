@@ -27,9 +27,17 @@ interface EventPublicCardProps {
 
 export function EventPublicCard({ event }: EventPublicCardProps) {
   const isTeamEvent =
-    event.eventType === "FEO_MATCH" || event.eventType === "MINI_LEAGUE" || event.eventType === "SPARING"
+    event.eventType === "FEO_MATCH" ||
+    event.eventType === "MINI_LEAGUE" ||
+    event.eventType === "SPARING";
 
-  const hostAvatar = event.organizerLogo || event.createdBy?.avatarUrl
+  const hostAvatar = event.organizerLogo || event.createdBy?.avatarUrl;
+  const createdByUser = event.createdBy?.nickname;
+  const hostHref = event.organizerSlug
+    ? `/o/${event.organizerSlug}`
+    : createdByUser
+      ? `/p/${createdByUser}`
+      : null;
 
   const isLive = event.status === "LIVE";
   const isCompleted = event.status === "COMPLETED";
@@ -89,9 +97,9 @@ export function EventPublicCard({ event }: EventPublicCardProps) {
 
         {/* ORGANIZER IDENTITY */}
         <div className="flex items-center gap-2 pt-0.5">
-          {(event.organizerSlug || hostAvatar) ? (
+          {hostHref ? (
             <Link
-              href={`/o/${event.organizerSlug}`}
+              href={hostHref}
               onClick={(e) => e.stopPropagation()}
               className="inline-flex items-center gap-2 min-w-0 no-underline hover:text-brand-volt transition-colors"
             >
@@ -99,7 +107,7 @@ export function EventPublicCard({ event }: EventPublicCardProps) {
                 {hostAvatar ? (
                   <img
                     src={hostAvatar}
-                    alt={hostAvatar}
+                    alt={event.organizerName || "Host"}
                     className="w-full h-full object-cover"
                   />
                 ) : (
@@ -112,8 +120,16 @@ export function EventPublicCard({ event }: EventPublicCardProps) {
             </Link>
           ) : (
             <div className="inline-flex items-center gap-2 min-w-0">
-              <div className="w-6 h-6 rounded-full bg-subcard border border-border-main flex items-center justify-center font-bold text-[10px] text-brand-gold shrink-0">
-                {(event.organizerName || "SP").slice(0, 2).toUpperCase()}
+              <div className="w-6 h-6 rounded-full bg-subcard border border-border-main flex items-center justify-center font-bold text-[10px] text-brand-gold shrink-0 overflow-hidden">
+                {hostAvatar ? (
+                  <img
+                    src={hostAvatar}
+                    alt={event.organizerName || "Host"}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  (event.organizerName || "SP").slice(0, 2).toUpperCase()
+                )}
               </div>
               <span className="text-xs sm:text-sm font-bold text-foreground truncate">
                 {event.organizerName}
@@ -135,7 +151,10 @@ export function EventPublicCard({ event }: EventPublicCardProps) {
             <p className="flex items-center gap-2 text-brand-muted truncate">
               <MapPin className="w-3.5 h-3.5 text-brand-volt shrink-0" />
               <span className="truncate">
-                <strong className="text-foreground/90">{event.venueName}</strong> •{" "}
+                <strong className="text-foreground/90">
+                  {event.venueName}
+                </strong>{" "}
+                •{" "}
                 <span className="text-brand-muted/75">({event.pitchName})</span>
               </span>
             </p>

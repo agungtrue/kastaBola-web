@@ -162,11 +162,13 @@ export interface PublicMatchDetail {
     homeTeamName: string;
     homeTeamSlug: string | null;
     homeTeamLogo: string | null;
+    homeTeamType: string | null;
     homeScore: number | null;
     awayTeamId: string | null;
     awayTeamName: string;
     awayTeamSlug: string | null;
     awayTeamLogo: string | null;
+    awayTeamType: string | null;
     awayScore: number | null;
   };
   homeLineup: PublicLineupItem[];
