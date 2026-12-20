@@ -198,6 +198,7 @@ export interface GenerateSchedulePayload {
   autoFitDuration?: boolean;
   shuffle?: boolean;
   groupCount?: number;
+  rounds?: number;
 }
 
 export interface PublishScheduleResponse {

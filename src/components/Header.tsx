@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Logo from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { MusicToggle } from "@/components/MusicToggle";
+// import { MusicToggle } from "@/components/MusicToggle";
 import { AuthGate } from "@/components/AuthGate";
 import { useShallow } from "zustand/react/shallow";
 import {
@@ -13,14 +13,7 @@ import {
   useAuthStore,
 } from "@/features/auth/stores/useAuthStore";
 import { useActionGuard } from "@/hooks/useActionGuard";
-import {
-  Menu,
-  X,
-  User,
-  LogOut,
-  LayoutDashboard,
-  Sparkles,
-} from "lucide-react";
+import { Menu, X, User, LogOut, LayoutDashboard, Sparkles } from "lucide-react";
 import { UserAvatar } from "./common/UserAvatar";
 import { NotificationBellPopover } from "@/features/notifications/components/NotificationBellPopover";
 
@@ -154,7 +147,7 @@ export default function Header() {
 
           {/* 3. DESKTOP ACTION BUTTONS */}
           <div className="hidden md:flex items-center gap-2.5">
-            <MusicToggle src="/audio/The_Final_Tunnel_Walk.mp3" />
+            {/* <MusicToggle src="/audio/The_Final_Tunnel_Walk.mp3" /> */}
             <ThemeToggle />
 
             {/* GUEST: Tombol Masuk / Daftar */}
@@ -181,13 +174,20 @@ export default function Header() {
                   <span>{caps.remainingPremiumQuota} KUOTA</span>
                 </button>
               )} */}
-              <NotificationBellPopover/>
+              <NotificationBellPopover />
 
               <Link
                 href={`/p/${caps.user?.nickname}`}
                 className="bg-subcard border border-border-main hover:border-brand-volt text-foreground text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-2 transition-colors"
               >
-                {avatarUrl && !avatarError && <UserAvatar src={avatarUrl} alt={caps?.user?.nickname || "Avatar"} sizeClassName="w-5 h-5" iconClassName="w-3.5 h-3.5" /> }
+                {avatarUrl && !avatarError && (
+                  <UserAvatar
+                    src={avatarUrl}
+                    alt={caps?.user?.nickname || "Avatar"}
+                    sizeClassName="w-5 h-5"
+                    iconClassName="w-3.5 h-3.5"
+                  />
+                )}
                 <span className="max-w-[110px] truncate">
                   {caps.user?.player?.nickname ||
                     caps.user?.nickname ||
@@ -207,10 +207,21 @@ export default function Header() {
           </div>
 
           {/* 4. MOBILE VIEW & HAMBURGER TOGGLE */}
-          {/* 4. MOBILE VIEW & HAMBURGER TOGGLE */}
           <div className="flex md:hidden items-center gap-2">
-            <MusicToggle src="/audio/The_Final_Tunnel_Walk.mp3" />
+            {/* <MusicToggle src="/audio/The_Final_Tunnel_Walk.mp3" /> */}
+            {/* <ThemeToggle /> */}
             <AuthGate>
+              <Link
+                href="/dashboard"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={`p-2.5 rounded-xl border transition-colors flex items-center justify-center ${
+                  isActive("/dashboard")
+                    ? "bg-slate-100 dark:bg-[#14181F] text-brand-volt border-slate-300 dark:border-gray-800"
+                    : "bg-slate-50 dark:bg-[#0B0E14] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-gray-800 hover:bg-slate-200 dark:hover:bg-[#14181F] hover:text-slate-800 dark:hover:text-[#CCFF00] hover:border-slate-300"
+                }`}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+              </Link>
               <NotificationBellPopover />
             </AuthGate>
 
@@ -238,7 +249,14 @@ export default function Header() {
                 href={`/p/${caps?.user?.nickname}`}
                 className="bg-subcard border border-border-main hover:border-brand-volt text-foreground text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-2 transition-colors"
               >
-                {avatarUrl && !avatarError && <UserAvatar src={avatarUrl} alt={caps?.user?.nickname || "Avatar"} sizeClassName="w-5 h-5" iconClassName="w-3.5 h-3.5" /> }
+                {avatarUrl && !avatarError && (
+                  <UserAvatar
+                    src={avatarUrl}
+                    alt={caps?.user?.nickname || "Avatar"}
+                    sizeClassName="w-5 h-5"
+                    iconClassName="w-3.5 h-3.5"
+                  />
+                )}
 
                 <span className="max-w-[110px] truncate">
                   {caps?.user?.nickname || "AKUN SAYA"}
