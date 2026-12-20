@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import {
   X,
-  Wand2,
   Shuffle,
   Check,
   Loader2,
@@ -88,6 +87,7 @@ export default function ScheduleGeneratorModal({
   const [matchesPerTeam, setMatchesPerTeam] = useState(3);
   const [includeThirdPlace, setIncludeThirdPlace] = useState(false);
   const [groupCount, setGroupCount] = useState(1);
+  const [rounds, setRounds] = useState<number>(1);
 
   // Sinkronkan form dengan data tersimpan di server saat modal dibuka / setelah Auto-Fit
   useEffect(() => {
@@ -138,9 +138,11 @@ export default function ScheduleGeneratorModal({
       } else if (format === "KNOCKOUT") {
         expectedMatches = n - 1;
       } else if (format === "DOUBLE_ROUND_ROBIN") {
-        expectedMatches = n * (n - 1);
+        const effectiveRounds = Math.max(2, Number(rounds) || 2);
+        expectedMatches = ((n * (n - 1)) / 2) * effectiveRounds;
       } else {
-        expectedMatches = (n * (n - 1)) / 2;
+        const effectiveRounds = Math.max(1, Number(rounds) || 1);
+        expectedMatches = ((n * (n - 1)) / 2) * effectiveRounds;
       }
     }
 
@@ -194,6 +196,7 @@ export default function ScheduleGeneratorModal({
   }, [
     confirmedTeamCount,
     format,
+    rounds,
     matchesPerTeam,
     includeThirdPlace,
     rentalDurationMinutes,
@@ -218,6 +221,14 @@ export default function ScheduleGeneratorModal({
       overrideDuration ?? Math.max(5, Number(matchDurationMinutes) || 20),
     breakMinutes: Math.max(0, Number(breakMinutes) || 0),
     pitchCount: Math.max(1, Number(pitchCount) || 1),
+    ...(format === "ROUND_ROBIN" || format === "DOUBLE_ROUND_ROBIN"
+      ? {
+          rounds:
+            format === "DOUBLE_ROUND_ROBIN"
+              ? Math.max(2, Number(rounds) || 2)
+              : Math.max(1, Number(rounds) || 1),
+        }
+      : {}),
     ...(format === "LEAGUE_KNOCKOUT"
       ? {
           groupCount: Math.max(1, Number(groupCount) || 1),
@@ -238,6 +249,7 @@ export default function ScheduleGeneratorModal({
   // Saran format cerdas berdasarkan sisa waktu sewa
   const showDoubleRoundRobinHint =
     format === "ROUND_ROBIN" &&
+    rounds === 1 &&
     confirmedTeamCount >= 2 &&
     confirmedTeamCount <= 4 &&
     liveAnalysis.summary.remainingMinutes >= 35;
@@ -295,35 +307,44 @@ export default function ScheduleGeneratorModal({
               <Trophy className="w-3.5 h-3.5 text-brand-gold" /> FORMAT
               KOMPETISI
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {[
                 {
-                  value: "ROUND_ROBIN" as DrawFormat,
-                  title: "SINGLE ROUND-ROBIN",
-                  desc: "Trofeo / Liga (1x Ketemu)",
+                  value: "ROUND_ROBIN" as const,
+                  title: "ROUND-ROBIN",
+                  desc: "Trofeo / Liga (1× – 4× Ketemu)",
                 },
                 {
-                  value: "DOUBLE_ROUND_ROBIN" as DrawFormat,
-                  title: "DOUBLE ROUND-ROBIN",
-                  desc: "Home & Away (2x Ketemu)",
-                },
-                {
-                  value: "KNOCKOUT" as DrawFormat,
+                  value: "KNOCKOUT" as const,
                   title: "SISTEM GUGUR",
                   desc: "Bracket / Auto-BYE",
                 },
                 {
-                  value: "LEAGUE_KNOCKOUT" as DrawFormat,
+                  value: "LEAGUE_KNOCKOUT" as const,
                   title: "SISTEM PENYISIHAN",
                   desc: "Mini Liga & Masuk Semi Final",
                 },
               ].map((opt) => {
-                const active = format === opt.value;
+                const active =
+                  opt.value === "ROUND_ROBIN"
+                    ? format === "ROUND_ROBIN" ||
+                      format === "DOUBLE_ROUND_ROBIN"
+                    : format === opt.value;
+
                 return (
                   <button
                     key={opt.value}
                     type="button"
-                    onClick={() => setFormat(opt.value)}
+                    onClick={() => {
+                      if (opt.value === "ROUND_ROBIN") {
+                        setFormat(
+                          rounds === 2 ? "DOUBLE_ROUND_ROBIN" : "ROUND_ROBIN",
+                        );
+                      } else {
+                        setFormat(opt.value);
+                      }
+                    }}
                     className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                       active
                         ? "bg-brand-volt/10 border-brand-volt text-foreground"
@@ -347,17 +368,25 @@ export default function ScheduleGeneratorModal({
 
             {/* SMART FORMAT HINT */}
             {showDoubleRoundRobinHint && (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-brand-gold/10 border border-brand-gold/30 rounded-xl px-3 py-2 text-[10px]">
-                <span className="text-foreground flex items-center gap-1.5">
-                  <Lightbulb className="w-3.5 h-3.5 text-brand-gold shrink-0" />
-                  Waktu sewa masih sisa{" "}
-                  <strong>{liveAnalysis.summary.remainingMinutes} menit</strong>
-                  . Coba Double Round-Robin agar lebih puas main!
-                </span>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-brand-gold/10 border border-brand-gold/30 rounded-xl px-3.5 py-2.5 text-[10px]">
+                <div className="flex items-start gap-2 min-w-0">
+                  <Lightbulb className="w-3.5 h-3.5 text-brand-gold shrink-0 mt-0.5" />
+                  <p className="text-foreground leading-relaxed">
+                    Waktu sewa masih sisa{" "}
+                    <strong className="font-black text-foreground">
+                      {liveAnalysis.summary.remainingMinutes} menit
+                    </strong>
+                    . Coba 2× ketemu agar lebih puas main!
+                  </p>
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => setFormat("DOUBLE_ROUND_ROBIN")}
-                  className="text-brand-gold font-black underline shrink-0 self-start sm:self-auto cursor-pointer"
+                  onClick={() => {
+                    setFormat("DOUBLE_ROUND_ROBIN");
+                    setRounds(2);
+                  }}
+                  className="text-brand-gold font-black underline shrink-0 self-start sm:self-center pl-5.5 sm:pl-0 cursor-pointer hover:opacity-80 transition-opacity"
                 >
                   PAKAI 2X KETEMU
                 </button>
@@ -365,22 +394,66 @@ export default function ScheduleGeneratorModal({
             )}
 
             {showKnockoutHint && (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-brand-gold/10 border border-brand-gold/30 rounded-xl px-3 py-2 text-[10px]">
-                <span className="text-foreground flex items-center gap-1.5">
-                  <Lightbulb className="w-3.5 h-3.5 text-brand-gold shrink-0" />
-                  {confirmedTeamCount} tim dengan Round-Robin membuat durasi per
-                  game sangat singkat. Gunakan Sistem Gugur agar lebih ideal.
-                </span>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-brand-gold/10 border border-brand-gold/30 rounded-xl px-3.5 py-2.5 text-[10px]">
+                <div className="flex items-start gap-2 min-w-0">
+                  <Lightbulb className="w-3.5 h-3.5 text-brand-gold shrink-0 mt-0.5" />
+                  <p className="text-foreground leading-relaxed">
+                    {confirmedTeamCount} tim dengan Round-Robin membuat durasi
+                    per game sangat singkat. Gunakan Sistem Gugur agar lebih
+                    ideal.
+                  </p>
+                </div>
+
                 <button
                   type="button"
                   onClick={() => setFormat("KNOCKOUT")}
-                  className="text-brand-gold font-black underline shrink-0 self-start sm:self-auto cursor-pointer"
+                  className="text-brand-gold font-black underline shrink-0 self-start sm:self-center pl-5.5 sm:pl-0 cursor-pointer hover:opacity-80 transition-opacity"
                 >
                   UBAH KE GUGUR
                 </button>
               </div>
             )}
           </div>
+
+          {/* JUMLAH PERTEMUAN (ROUND-ROBIN / TROFEO) */}
+          {(format === "ROUND_ROBIN" || format === "DOUBLE_ROUND_ROBIN") && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-subcard border border-brand-volt/30 rounded-2xl px-3.5 py-2.5">
+              <div>
+                <p className="text-[10px] font-black text-foreground uppercase">
+                  Jumlah Pertemuan (Putaran)
+                </p>
+                <p className="text-[9px] text-brand-muted">
+                  Pilih 3× Ketemu untuk Trofeo 3 tim (9 match).
+                </p>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {[1, 2, 3, 4].map((r) => {
+                  const active =
+                    (format === "DOUBLE_ROUND_ROBIN" ? 2 : rounds) === r;
+                  return (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => {
+                        setRounds(r);
+                        setFormat(
+                          r === 2 ? "DOUBLE_ROUND_ROBIN" : "ROUND_ROBIN",
+                        );
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase transition-all cursor-pointer ${
+                        active
+                          ? "bg-brand-volt text-black"
+                          : "bg-card border border-border-main text-brand-muted hover:text-foreground"
+                      }`}
+                    >
+                      {r}×
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {format === "LEAGUE_KNOCKOUT" && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-subcard border border-brand-volt/30 rounded-2xl p-3.5">

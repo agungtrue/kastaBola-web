@@ -64,7 +64,7 @@ export async function generateMetadata({
     .join(" | ");
 
   const ogImageUrl =
-    player.bannerUrl || player.avatarUrl || `${APP_BASE_URL}/og-default.jpg`;
+    player.avatarUrl || player.bannerUrl || `${APP_BASE_URL}/og-default.jpg`;
 
   const isBannerImage = Boolean(player.bannerUrl);
   const canonicalSlug = player.nickname || username;
