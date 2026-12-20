@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect } from 'react';
-import { useAddPlayer } from '../hooks/useTeams';
-import { teamsApi } from '../api/teamsApi';
+import React, { useState, useEffect } from "react";
+import { useAddPlayer } from "../hooks/useTeams";
+import { teamsApi } from "../api/teamsApi";
 import {
   UserPlus,
   X,
@@ -12,7 +12,8 @@ import {
   CheckCircle2,
   ShieldAlert,
   UserCheck,
-} from 'lucide-react';
+} from "lucide-react";
+import { SmartInput } from "@/components/common/SmartInput";
 
 interface AddPlayerDialogProps {
   teamId: string;
@@ -35,28 +36,30 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
   const addPlayerMutation = useAddPlayer(teamId);
 
   // Search & Autocomplete State
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
-  const [searchError, setSearchError] = useState('');
+  const [searchError, setSearchError] = useState("");
   const [searchResults, setSearchResults] = useState<FoundPlayer[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
-  const [selectedPlayer, setSelectedPlayer] = useState<FoundPlayer | null>(null);
+  const [selectedPlayer, setSelectedPlayer] = useState<FoundPlayer | null>(
+    null,
+  );
 
   // Form State
   const [form, setForm] = useState({
     jerseyNumber: 10,
-    position: 'MF',
-    role: 'PLAYER' as 'CAPTAIN' | 'PLAYER',
+    position: "MF",
+    role: "PLAYER" as "CAPTAIN" | "PLAYER",
   });
 
   const handleClose = () => {
     setIsOpen(false);
-    setSearchQuery('');
-    setSearchError('');
+    setSearchQuery("");
+    setSearchError("");
     setSearchResults([]);
     setHasSearched(false);
     setSelectedPlayer(null);
-    setForm({ jerseyNumber: 10, position: 'MF', role: 'PLAYER' });
+    setForm({ jerseyNumber: 10, position: "MF", role: "PLAYER" });
   };
 
   // Debounced Autocomplete Search (350ms)
@@ -67,7 +70,7 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
 
     if (trimmed.length < 3) {
       setSearchResults([]);
-      setSearchError('');
+      setSearchError("");
       setHasSearched(false);
       return;
     }
@@ -75,7 +78,7 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
     let isCancelled = false;
     const timer = setTimeout(async () => {
       setIsSearching(true);
-      setSearchError('');
+      setSearchError("");
 
       try {
         const res = await teamsApi.searchPlayer(trimmed);
@@ -85,10 +88,10 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
         const list: FoundPlayer[] = Array.isArray(res)
           ? res
           : Array.isArray((res as any)?.data)
-          ? (res as any).data
-          : res
-          ? [res]
-          : [];
+            ? (res as any).data
+            : res
+              ? [res]
+              : [];
 
         setSearchResults(list);
         setHasSearched(true);
@@ -99,7 +102,7 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
         setSearchError(
           err?.response?.data?.message ||
             err?.response?.data?.errors ||
-            'Gagal mencari akun pemain.'
+            "Gagal mencari akun pemain.",
         );
       } finally {
         if (!isCancelled) setIsSearching(false);
@@ -116,11 +119,11 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
     setSelectedPlayer(player);
     setSearchResults([]);
     setHasSearched(false);
-    setSearchError('');
+    setSearchError("");
     if (player.preferredPosition) {
       setForm((prev) => ({
         ...prev,
-        position: player.preferredPosition || 'MF',
+        position: player.preferredPosition || "MF",
       }));
     }
   };
@@ -145,13 +148,13 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
         identifier: validIdentifier,
         jerseyNumber: Number(form.jerseyNumber),
         position: form.position,
-        isCaptain: form.role === 'CAPTAIN',
+        isCaptain: form.role === "CAPTAIN",
       },
       {
         onSuccess: () => {
           handleClose();
         },
-      }
+      },
     );
   };
 
@@ -185,7 +188,9 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
                 CARI & UNDANG PEMAIN
               </h2>
               <p className="text-xs text-brand-muted mt-1">
-                Cari lewat <span className="text-foreground font-bold">@nickname</span> (min. 3 huruf), atau masukkan email / nomor WA lengkap.
+                Cari lewat{" "}
+                <span className="text-foreground font-bold">@nickname</span>{" "}
+                (min. 3 huruf), atau masukkan email / nomor WA lengkap.
               </p>
             </div>
 
@@ -212,7 +217,7 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
                     <button
                       type="button"
                       onClick={() => {
-                        setSearchQuery('');
+                        setSearchQuery("");
                         setSearchResults([]);
                         setHasSearched(false);
                       }}
@@ -224,11 +229,12 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
                 </div>
 
                 {/* HINT MINIMAL KARAKTER */}
-                {searchQuery.trim().length > 0 && searchQuery.trim().length < 3 && (
-                  <p className="text-[11px] text-brand-muted">
-                    Ketik minimal 3 karakter untuk mulai mencari...
-                  </p>
-                )}
+                {searchQuery.trim().length > 0 &&
+                  searchQuery.trim().length < 3 && (
+                    <p className="text-[11px] text-brand-muted">
+                      Ketik minimal 3 karakter untuk mulai mencari...
+                    </p>
+                  )}
 
                 {/* AUTOCOMPLETE CANDIDATE LIST */}
                 {searchResults.length > 0 && (
@@ -275,7 +281,7 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
                               {player.nickname ? player.fullName : null}
                               {(player.email || player.phone) && (
                                 <span className="opacity-80">
-                                  {player.nickname ? ' • ' : ''}
+                                  {player.nickname ? " • " : ""}
                                   {player.email || player.phone}
                                 </span>
                               )}
@@ -300,16 +306,20 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
                 )}
 
                 {/* EMPTY STATE SETELAH SEARCH */}
-                {!isSearching && hasSearched && searchResults.length === 0 && !searchError && (
-                  <div className="bg-subcard/60 border border-border-main rounded-2xl p-4 text-center space-y-1">
-                    <p className="text-xs font-bold text-foreground">
-                      Pemain tidak ditemukan
-                    </p>
-                    <p className="text-[11px] text-brand-muted">
-                      Coba cek ejaan nickname, atau masukkan alamat email / nomor WA lengkap pemain.
-                    </p>
-                  </div>
-                )}
+                {!isSearching &&
+                  hasSearched &&
+                  searchResults.length === 0 &&
+                  !searchError && (
+                    <div className="bg-subcard/60 border border-border-main rounded-2xl p-4 text-center space-y-1">
+                      <p className="text-xs font-bold text-foreground">
+                        Pemain tidak ditemukan
+                      </p>
+                      <p className="text-[11px] text-brand-muted">
+                        Coba cek ejaan nickname, atau masukkan alamat email /
+                        nomor WA lengkap pemain.
+                      </p>
+                    </div>
+                  )}
               </div>
             )}
 
@@ -328,7 +338,7 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
                 <span>
                   {(addPlayerMutation.error as any)?.response?.data?.errors ||
                     (addPlayerMutation.error as any)?.response?.data?.message ||
-                    'Gagal menambahkan pemain.'}
+                    "Gagal menambahkan pemain."}
                 </span>
               </div>
             )}
@@ -412,16 +422,16 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
                         <label className="text-xs font-mono font-bold text-foreground uppercase tracking-wider block">
                           No. Punggung
                         </label>
-                        <input
+                        <SmartInput
                           type="number"
                           min={1}
                           max={99}
                           required
                           value={form.jerseyNumber}
-                          onChange={(e) =>
+                          onValueChange={(val: number) =>
                             setForm({
                               ...form,
-                              jerseyNumber: Number(e.target.value),
+                              jerseyNumber: val,
                             })
                           }
                           className="w-full bg-subcard border border-border-main rounded-xl p-3 font-mono text-xs font-bold text-brand-volt focus:outline-none focus:border-brand-volt transition-colors"
@@ -451,15 +461,15 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
                         Peran di Tim
                       </label>
                       <div className="flex gap-3">
-                        {(['PLAYER', 'CAPTAIN'] as const).map((r) => (
+                        {(["PLAYER", "CAPTAIN"] as const).map((r) => (
                           <button
                             key={r}
                             type="button"
                             onClick={() => setForm({ ...form, role: r })}
                             className={`flex-1 py-2.5 rounded-xl font-mono text-xs font-bold cursor-pointer transition-colors ${
                               form.role === r
-                                ? 'bg-btn-volt-bg text-btn-volt-text'
-                                : 'bg-subcard text-brand-muted border border-border-main hover:text-foreground'
+                                ? "bg-btn-volt-bg text-btn-volt-text"
+                                : "bg-subcard text-brand-muted border border-border-main hover:text-foreground"
                             }`}
                           >
                             {r}
@@ -489,7 +499,7 @@ export const AddPlayerDialog: React.FC<AddPlayerDialogProps> = ({ teamId }) => {
                     {addPlayerMutation.isPending ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
-                      'Tambahkan Ke Tim ➔'
+                      "Tambahkan Ke Tim ➔"
                     )}
                   </button>
                 </div>

@@ -5,7 +5,8 @@ export type EventTypeFilter = "ALL" | "OPEN_MATCH" | "FEO_MATCH" | "MINI_LEAGUE"
 export type EventStatusFilter = "ALL" | "LIVE" | "UPCOMING" | "COMPLETED";
 
 export interface createdByEvent {
-  avatarUrl: string
+  avatarUrl: string;
+  nickname: string
 }
 
 export interface PublicEvent {

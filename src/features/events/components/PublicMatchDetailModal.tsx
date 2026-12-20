@@ -253,7 +253,7 @@ export default function PublicMatchDetailModal({
                       match.homeTeamName.slice(0, 2).toUpperCase()
                     )}
                   </div>
-                  {match.homeTeamSlug ? (
+                  {match.homeTeamSlug && match.homeTeamType !== 'CUSTOM_TEMP' ? (
                     <Link
                       href={`/t/${match.homeTeamSlug}`}
                       onClick={onClose}
@@ -300,7 +300,7 @@ export default function PublicMatchDetailModal({
                       match.awayTeamName.slice(0, 2).toUpperCase()
                     )}
                   </div>
-                  {match.awayTeamSlug ? (
+                  {match.awayTeamSlug && match.awayTeamType !== 'CUSTOM_TEMP' ? (
                     <Link
                       href={`/t/${match.awayTeamSlug}`}
                       onClick={onClose}
