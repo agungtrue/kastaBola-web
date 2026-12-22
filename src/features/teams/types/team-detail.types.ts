@@ -40,6 +40,7 @@ export interface TeamMatchHistoryItem {
     shortCode: string;
     logoUrl?: string | null;
     publicSlug?: string | null;
+    teamType?: string | null;
   };
   event?: {
     id: string;

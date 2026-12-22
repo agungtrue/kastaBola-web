@@ -11,7 +11,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { PlayerMatchHistoryItem } from "@/features/players/api/playersApi";
-import { formatMatchDateWib } from "@/utils/dateFormat"
+import { formatMatchDateWib } from "@/utils/dateFormat";
 
 interface PlayerMatchHistoryTabProps {
   matchHistory: PlayerMatchHistoryItem[];
@@ -97,11 +97,6 @@ export function PlayerMatchHistoryTab({
                       {m.eventTitle}
                     </span>
                   ))}
-                {/* 
-                <span className="text-brand-muted/90">
-                  {m.mode}
-                  {m.roundLabel ? ` • ${m.roundLabel}` : ""}
-                </span> */}
 
                 {m.date && (
                   <span className="inline-flex items-center gap-1 text-brand-muted">
@@ -131,7 +126,7 @@ export function PlayerMatchHistoryTab({
               {/* SCOREBOARD GRID (MOBILE: SYMMETRIC 3-COL | DESKTOP: INLINE) */}
               <div className="grid grid-cols-[1fr_auto_1fr] md:flex items-center gap-2.5 sm:gap-3.5 w-full md:w-auto">
                 {/* HOME TEAM */}
-                {m.homeTeamSlug ? (
+                {m.homeTeamSlug && m.homeTeamType === "OFFICIAL" ? (
                   <Link
                     href={`/t/${encodeURIComponent(m.homeTeamSlug)}`}
                     className="group flex items-center justify-end md:justify-start gap-2 min-w-0 text-right md:text-left"
@@ -156,7 +151,7 @@ export function PlayerMatchHistoryTab({
                 </div>
 
                 {/* AWAY TEAM */}
-                {m.awayTeamSlug ? (
+                {m.awayTeamSlug && m.awayTeamType === "OFFICIAL" ? (
                   <Link
                     href={`/t/${encodeURIComponent(m.awayTeamSlug)}`}
                     className="group flex items-center justify-start gap-2 min-w-0 text-left"

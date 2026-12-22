@@ -277,17 +277,6 @@ export default function EventPublicClient() {
     );
   };
 
-  // if (isLoading) {
-  //   return (
-  //     <div className="bg-background min-h-screen text-foreground flex flex-col items-center justify-center space-y-3 font-mono transition-colors">
-  //       <div className="w-10 h-10 border-4 border-brand-volt border-t-transparent rounded-full animate-spin" />
-  //       <p className="text-xs font-bold uppercase text-brand-volt">
-  //         MEMUAT DETAIL PERTANDINGAN...
-  //       </p>
-  //     </div>
-  //   );
-  // }
-
   //   console.log("event...", { event });
 
   if (!event) {
@@ -308,7 +297,7 @@ export default function EventPublicClient() {
 
   const priceDisplay = isTeamEvent ? event.pricePerTeam : event.pricePerSlot;
   const DEFAULT_SPARING_BANNER_URL =
-    "https://kastabola-assets.sgp1.cdn.digitaloceanspaces.com/banners/events/default-sparing-kastabola.webp";
+    "https://kastabola-assets.sgp1.cdn.digitaloceanspaces.com/banners/players/530f99d5-2d90-4fbb-8d64-2ef96b070369.webp";
 
   const isSparing = event.eventType === "SPARING";
   const showStandingsTab = isSparing
@@ -352,7 +341,7 @@ export default function EventPublicClient() {
       : null;
 
   const resolvedBannerUrl =
-    event.bannerUrl || (isSparing ? DEFAULT_SPARING_BANNER_URL : null);
+    event.bannerUrl || DEFAULT_SPARING_BANNER_URL;
 
   // Normalisasi objek event untuk prop ApplyEventModal
   const modalEventPayload: EventDetail = {

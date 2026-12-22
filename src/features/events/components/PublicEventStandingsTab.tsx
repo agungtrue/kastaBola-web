@@ -12,6 +12,7 @@ interface ManageEventStandingsInfo {
   maxSlots: number;
   eventType: string;
   isPremiumUnlocked?: boolean;
+  status: string;
 }
 interface EventStandingsPanelProps {
   eventId?: string;
@@ -115,6 +116,7 @@ export default function PublicEventStandingsTab({
       : [{ groupName: "", standings }];
 
   const isMultiGroup = groupsToRender.length > 1;
+  const klasemenStatus = event?.status === "COMPLETED" ? "AKHIR" : "SEMENTARA";
 
   return (
     <div
@@ -129,11 +131,13 @@ export default function PublicEventStandingsTab({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border-main pb-4">
           <div>
             <h2 className="font-bold text-sm text-brand-volt uppercase tracking-wider flex items-center gap-2">
-              KLASEMEN SEMENTARA
+              KLASEMEN {klasemenStatus}
             </h2>
-            <p className="text-[11px] text-brand-muted mt-0.5">
-              Peringkat diperbarui otomatis.
-            </p>
+            {event?.status !== "COMPLETED" && (
+              <p className="text-[11px] text-brand-muted mt-0.5">
+                Peringkat diperbarui otomatis.
+              </p>
+            )}
           </div>
 
           {hasStandings && (

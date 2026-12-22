@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Logo from "@/components/Logo";
@@ -22,6 +22,10 @@ export default function Header() {
   const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [avatarError, setAvatarError] = React.useState(false);
+  const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+  const lastScrollY = useRef(0);
+
+  const headerRef = useRef<HTMLElement>(null);
 
   const caps = useAuthStore(useShallow(selectAuthCapabilities));
   const clearAuth = useAuthStore((s) => s.clearAuth);
@@ -34,6 +38,58 @@ export default function Header() {
     setAvatarError(false);
   }, [avatarUrl]);
 
+  // Smart sticky header: hide saat scroll ke bawah, show saat scroll ke atas
+  useEffect(() => {
+    let ticking = false;
+    const SCROLL_THRESHOLD = 80; // baru boleh hide setelah lewat tinggi header
+    const DELTA = 8; // cegah flicker saat scroll sangat kecil / rubber-band iOS
+
+    const handleScroll = () => {
+      if (ticking) return;
+      ticking = true;
+
+      window.requestAnimationFrame(() => {
+        const currentScrollY = Math.max(0, window.scrollY);
+        const diff = currentScrollY - lastScrollY.current;
+
+        if (currentScrollY <= SCROLL_THRESHOLD) {
+          setIsHeaderVisible(true);
+        } else if (diff > DELTA) {
+          setIsHeaderVisible(false);
+        } else if (diff < -DELTA) {
+          setIsHeaderVisible(true);
+        }
+
+        lastScrollY.current = currentScrollY;
+        ticking = false;
+      });
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Tutup mobile menu saat klik / tap di luar area header
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      if (
+        headerRef.current &&
+        !headerRef.current.contains(event.target as Node)
+      ) {
+        setIsMobileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
+    };
+  }, [isMobileMenuOpen]);
+
   const isActive = (path: string) =>
     pathname === path || pathname.startsWith(`${path}/`);
 
@@ -43,17 +99,15 @@ export default function Header() {
     router.push("/");
   };
 
-  const handleQuickCreateEvent = () => {
-    setIsMobileMenuOpen(false);
-    // runGuardedAction({
-    //   actionType: 'CREATE_EO_EVENT',
-    //   targetUrl: '/dashboard/organizers',
-    //   requireActivePlanOrQuota: true,
-    // });
-  };
-
   return (
-    <header className="sticky top-0 z-50 bg-background/90 backdrop-blur-md border-b border-border-main/80 font-mono select-none transition-colors">
+    <header
+      ref={headerRef}
+      className={`sticky top-0 z-50 bg-background/90 backdrop-blur-md border-b border-border-main/80 font-mono select-none transition-[transform,colors] duration-300 ease-in-out will-change-transform ${
+        isHeaderVisible || isMobileMenuOpen
+          ? "translate-y-0"
+          : "-translate-y-full"
+      }`}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-20">
           {/* 1. BRAND LOGO */}
@@ -247,6 +301,7 @@ export default function Header() {
             <AuthGate>
               <Link
                 href={`/p/${caps?.user?.nickname}`}
+                onClick={() => setIsMobileMenuOpen(false)}
                 className="bg-subcard border border-border-main hover:border-brand-volt text-foreground text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-2 transition-colors"
               >
                 {avatarUrl && !avatarError && (

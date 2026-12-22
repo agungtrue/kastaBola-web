@@ -357,6 +357,7 @@ export function TeamMatchHistoryTab({
                         shortCode: match.opponent.shortCode,
                         logoUrl: match.opponent.logoUrl,
                         slug: match.opponent.publicSlug,
+                        teamType: match.opponent.teamType,
                         score: match.opponentScore,
                         penalty: match.opponentPenaltyScore,
                         isOurTeam: false,
@@ -369,6 +370,7 @@ export function TeamMatchHistoryTab({
                         logoUrl: match.opponent.logoUrl,
                         slug: match.opponent.publicSlug,
                         score: match.opponentScore,
+                        teamType: match.opponent.teamType,
                         penalty: match.opponentPenaltyScore,
                         isOurTeam: false,
                       }
@@ -387,7 +389,7 @@ export function TeamMatchHistoryTab({
                       {/* HOME TEAM (SELALU KIRI) */}
                       <div className="flex items-center justify-end gap-2.5 sm:gap-3 min-w-0 text-right">
                         <div className="min-w-0">
-                          {homeSide.slug ? (
+                          {homeSide.slug && homeSide.teamType === 'OFFICIAL' ? (
                             <Link
                               href={`/t/${homeSide.slug}`}
                               className="font-black text-xs sm:text-base uppercase text-foreground hover:text-brand-volt transition-colors truncate block"
@@ -471,7 +473,7 @@ export function TeamMatchHistoryTab({
                         </div>
 
                         <div className="min-w-0">
-                          {awaySide.slug ? (
+                          {awaySide.slug && awaySide.teamType === 'OFFICIAL' ? (
                             <Link
                               href={`/t/${awaySide.slug}`}
                               className="font-black text-xs sm:text-base uppercase text-foreground hover:text-brand-volt transition-colors truncate block"

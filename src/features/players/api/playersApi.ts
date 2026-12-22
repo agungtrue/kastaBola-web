@@ -37,9 +37,11 @@ export interface PlayerMatchHistoryItem {
   homeTeamName: string;
   homeTeamSlug?: string | null;
   homeTeamLogo?: string | null;
+  homeTeamType?: string | null;
   awayTeamName: string;
   awayTeamSlug?: string | null;
   awayTeamLogo?: string | null;
+  awayTeamType?: string | null;
   homeScore: number;
   awayScore: number;
   result: 'WIN' | 'DRAW' | 'LOSS' | null;

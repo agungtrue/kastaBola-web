@@ -129,7 +129,9 @@ export function useTeamDetailManager() {
 
   const resolvedLogoUrl = localLogoPreview ?? teamData?.team?.logoUrl ?? null;
   const resolvedBannerUrl =
-    localBannerPreview ?? teamData?.team?.bannerUrl ?? null;
+    localBannerPreview ??
+    teamData?.team?.bannerUrl ??
+    "https://kastabola-assets.sgp1.cdn.digitaloceanspaces.com/banners/players/530f99d5-2d90-4fbb-8d64-2ef96b070369.webp";
 
   const handleUpdateBannerUrl = (url: string | null) => {
     if (!isOwner) return;
@@ -164,9 +166,7 @@ export function useTeamDetailManager() {
       },
       {
         onSuccess: () => {
-          toast.success(
-            url ? "LOGO KLUB DIPERBARUI!" : "LOGO KLUB DIHAPUS!",
-          );
+          toast.success(url ? "LOGO KLUB DIPERBARUI!" : "LOGO KLUB DIHAPUS!");
         },
         onError: (err: any) => {
           const msg =
@@ -178,43 +178,43 @@ export function useTeamDetailManager() {
   };
 
   const handleShareTeam = useCallback(async () => {
-  const teamSlug = teamData?.team?.publicSlug || slug;
-  const shareUrl = `${window.location.origin}/t/${encodeURIComponent(teamSlug)}`;
-  const shareTitle = `${teamData?.team?.name || "Tim"} - KastaBola`;
+    const teamSlug = teamData?.team?.publicSlug || slug;
+    const shareUrl = `${window.location.origin}/t/${encodeURIComponent(teamSlug)}`;
+    const shareTitle = `${teamData?.team?.name || "Tim"} - KastaBola`;
 
-  if (typeof navigator !== "undefined" && navigator.share) {
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          url: shareUrl,
+        });
+        return;
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+      }
+    }
+
     try {
-      await navigator.share({
-        title: shareTitle,
-        url: shareUrl,
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = shareUrl;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+      }
+
+      toast.success("TAUTAN TIM DISALIN!", {
+        description: "Tautan profil tim telah disalin ke clipboard.",
       });
-      return;
-    } catch (err) {
-      if ((err as Error).name === "AbortError") return;
+    } catch {
+      toast.error("GAGAL MENYALIN TAUTAN");
     }
-  }
-
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(shareUrl);
-    } else {
-      const textarea = document.createElement("textarea");
-      textarea.value = shareUrl;
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      document.body.removeChild(textarea);
-    }
-
-    toast.success("TAUTAN TIM DISALIN!", {
-      description: "Tautan profil tim telah disalin ke clipboard.",
-    });
-  } catch {
-    toast.error("GAGAL MENYALIN TAUTAN");
-  }
-}, [teamData?.team?.name, teamData?.team?.publicSlug, slug]);
+  }, [teamData?.team?.name, teamData?.team?.publicSlug, slug]);
 
   return {
     slug,

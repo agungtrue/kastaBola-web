@@ -100,7 +100,15 @@ export default function PlayerPublicClient() {
     shape: "circle" | "banner";
   } | null>(null);
   const canPreviewAvatar = Boolean(apiPlayer?.avatarUrl && !avatarLoadError);
-  const canPreviewBanner = Boolean(apiPlayer?.bannerUrl && !bannerLoadError);
+  const hasCustomBanner = Boolean(apiPlayer?.bannerUrl && !bannerLoadError);
+
+  const DEFAULT_BANNER_URL =
+    "https://kastabola-assets.sgp1.cdn.digitaloceanspaces.com/banners/players/530f99d5-2d90-4fbb-8d64-2ef96b070369.webp"; // atau URL CDN kamu
+
+  const activeBannerUrl =
+    hasCustomBanner && apiPlayer?.bannerUrl
+      ? apiPlayer.bannerUrl!
+      : DEFAULT_BANNER_URL;
 
   useEffect(() => {
     if (!previewImage) return;
@@ -142,8 +150,6 @@ export default function PlayerPublicClient() {
       bio: apiPlayer.bio || "",
     });
   }, [apiPlayer]);
-
-//   console.log({ myAccount });
 
   // 2. Isi accountForm dari useMyCustomerAccount(isOwner)
   useEffect(() => {
@@ -349,8 +355,8 @@ export default function PlayerPublicClient() {
   const cleanIg = apiPlayer.socialMedia?.instagram?.replace(/^@+/, "").trim();
   const cleanTiktok = apiPlayer.socialMedia?.tiktok?.replace(/^@+/, "").trim();
 
-//   console.log({ apiPlayer });
-//   apiPlayer.isVerified = true;
+  //   console.log({ apiPlayer });
+  //   apiPlayer.isVerified = true;
 
   return (
     <>
@@ -367,16 +373,16 @@ export default function PlayerPublicClient() {
           <div className="relative bg-card border border-border-main rounded-3xl overflow-hidden shadow-2xl">
             {/* BANNER SECTION */}
             <div className="group relative w-full aspect-[3/1] min-h-[130px] max-h-[340px] bg-gradient-to-r from-card via-subcard to-card overflow-hidden">
-              {canPreviewBanner && (
+              {hasCustomBanner ? (
                 <>
                   <img
-                    src={apiPlayer.bannerUrl!}
+                    src={activeBannerUrl}
                     alt={`${apiPlayer.fullName} banner`}
                     referrerPolicy="no-referrer"
                     onError={() => setBannerLoadError(true)}
                     onClick={() =>
                       setPreviewImage({
-                        url: apiPlayer.bannerUrl!,
+                        url: activeBannerUrl,
                         title: apiPlayer.fullName,
                         subtitle: apiPlayer.nickname
                           ? `@${apiPlayer.nickname}`
@@ -392,7 +398,7 @@ export default function PlayerPublicClient() {
                     type="button"
                     onClick={() =>
                       setPreviewImage({
-                        url: apiPlayer.bannerUrl!,
+                        url: activeBannerUrl,
                         title: apiPlayer.fullName,
                         subtitle: apiPlayer.nickname
                           ? `@${apiPlayer.nickname}`
@@ -407,6 +413,12 @@ export default function PlayerPublicClient() {
                     <span className="hidden sm:inline">LIHAT BANNER</span>
                   </button>
                 </>
+              ) : (
+                <img
+                  src={DEFAULT_BANNER_URL}
+                  alt="KastaBola default banner"
+                  className="w-full h-full object-cover object-center select-none pointer-events-none"
+                />
               )}
 
               <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card/80 via-card/20 to-transparent pointer-events-none" />
