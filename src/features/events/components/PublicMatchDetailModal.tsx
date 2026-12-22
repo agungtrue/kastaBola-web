@@ -242,7 +242,7 @@ export default function PublicMatchDetailModal({
               <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
                 {/* HOME TEAM */}
                 <div className="flex flex-col items-center text-center gap-1.5 min-w-0">
-                  <div className="w-11 h-11 rounded-2xl bg-card border border-border-main flex items-center justify-center font-black text-xs text-brand-volt overflow-hidden">
+                  <div className="w-11 h-11 rounded-full bg-card border border-border-main flex items-center justify-center font-black text-xs text-brand-volt overflow-hidden">
                     {match.homeTeamLogo ? (
                       <img
                         src={match.homeTeamLogo}
@@ -289,7 +289,7 @@ export default function PublicMatchDetailModal({
 
                 {/* AWAY TEAM */}
                 <div className="flex flex-col items-center text-center gap-1.5 min-w-0">
-                  <div className="w-11 h-11 rounded-2xl bg-card border border-border-main flex items-center justify-center font-black text-xs text-brand-volt overflow-hidden">
+                  <div className="w-11 h-11 rounded-full bg-card border border-border-main flex items-center justify-center font-black text-xs text-brand-volt overflow-hidden">
                     {match.awayTeamLogo ? (
                       <img
                         src={match.awayTeamLogo}

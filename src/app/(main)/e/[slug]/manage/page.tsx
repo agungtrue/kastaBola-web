@@ -602,6 +602,9 @@ export default function EOManageEventPage() {
     event.otherCosts;
   const netProfit = totalGrossRevenue - totalOpex;
 
+  const DEFAULT_BANNER_URL =
+    "https://kastabola-assets.sgp1.cdn.digitaloceanspaces.com/banners/players/530f99d5-2d90-4fbb-8d64-2ef96b070369.webp";
+
   if (!remoteEvent && isEventLoading) {
     return (
       <div className="bg-background min-h-screen text-foreground flex flex-col items-center justify-center space-y-3 font-mono transition-colors">
@@ -624,21 +627,19 @@ export default function EOManageEventPage() {
       <div className="bg-background min-h-screen text-foreground font-sans select-none pb-20 transition-colors">
         {/* HEADER BAR */}
         <div className="bg-card border-b border-border-main overflow-hidden">
-          {event.bannerUrl ? (
-            <div className="relative w-full max-w-6xl mx-auto sm:pt-2 sm:px-2">
-              <div className="relative w-full aspect-[3/1] min-h-[130px] max-h-[300px] sm:rounded-2xl overflow-hidden border-b sm:border border-border-main bg-subcard shadow-lg">
-                <img
-                  src={event.bannerUrl}
-                  alt={event.title}
-                  className="w-full h-full object-cover"
-                />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card/90 via-card/30 to-transparent" />
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-brand-volt via-brand-gold to-brand-volt" />
-              </div>
+          <div className="relative w-full max-w-6xl mx-auto sm:pt-2 sm:px-2">
+            <div className="relative w-full aspect-3/1 min-h-32.5 max-h-75 sm:rounded-2xl overflow-hidden border-b sm:border border-border-main bg-subcard shadow-lg">
+              <img
+                src={event?.bannerUrl || DEFAULT_BANNER_URL}
+                alt={
+                  event?.bannerUrl ? event.title : "KastaBola default banner"
+                }
+                className="w-full h-full object-cover object-center"
+              />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card/90 via-card/30 to-transparent" />
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-brand-volt via-brand-gold to-brand-volt" />
             </div>
-          ) : (
-            <div className="h-1 w-full bg-gradient-to-r from-brand-volt via-brand-gold to-brand-volt" />
-          )}
+          </div>
 
           {/* 2. CONTROL BAR & EVENT TITLE INFO */}
           <div className="pt-5 pb-6 px-4 sm:px-8">
