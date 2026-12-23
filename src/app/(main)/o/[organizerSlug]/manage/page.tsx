@@ -81,6 +81,9 @@ export default function EOManageProfilePage() {
     isActive: true,
   });
 
+  const DEFAULT_BANNER_URL =
+    "https://kastabola-assets.sgp1.cdn.digitaloceanspaces.com/banners/players/530f99d5-2d90-4fbb-8d64-2ef96b070369.webp";
+
   // console.log({ organizer });
 
   useEffect(() => {
@@ -212,20 +215,25 @@ export default function EOManageProfilePage() {
               <img
                 src={formData.bannerUrl}
                 alt="Banner EO"
-                className="w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = DEFAULT_BANNER_URL;
+                }}
+                className="w-full h-full object-cover object-center"
               />
             ) : (
-              <div
-                className="w-full h-full opacity-20 flex items-center justify-center text-brand-muted font-mono text-xs"
-                style={{
-                  backgroundImage: `radial-gradient(var(--brand-volt) 1px, transparent 1px)`,
-                  backgroundSize: "16px 16px",
-                }}
-              >
-                <ImageIcon className="w-5 h-5 mr-2 opacity-60" />
-                <span className="font-bold">
-                  BELUM ADA BANNER HEADER (RASIO 3:1)
-                </span>
+              <div className="relative w-full h-full">
+                <img
+                  src={DEFAULT_BANNER_URL}
+                  alt="Banner Default KastaBola"
+                  className="w-full h-full object-cover object-center opacity-80"
+                />
+                <div className="absolute inset-0 bg-background/40 flex items-center justify-center">
+                  <div className="inline-flex items-center gap-2 bg-background/85 backdrop-blur-md border border-border-main px-3 py-1.5 rounded-full text-brand-muted font-mono text-[10px] sm:text-xs font-bold shadow-sm">
+                    <ImageIcon className="w-3.5 h-3.5 text-brand-volt" />
+                    <span>BANNER DEFAULT (UPLOAD RASIO 3:1 UNTUK GANTI)</span>
+                  </div>
+                </div>
               </div>
             )}
 

@@ -46,6 +46,7 @@ export interface StandingRow {
   form: ("W" | "D" | "L")[];
   isPlayingLive?: boolean;
   liveMatchPoints: number;
+  teamType: string;
 }
 
 export interface EventStandingsData {

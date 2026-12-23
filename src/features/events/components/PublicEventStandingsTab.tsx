@@ -323,7 +323,7 @@ export default function PublicEventStandingsTab({
 
                               {/* NAMA & LOGO TIM */}
                               <td className="py-3 px-2.5 sm:px-3">
-                                {row.teamSlug ? (
+                                {row.teamSlug && row.teamType === 'OFFICIAL' ? (
                                   <Link
                                     href={`/t/${row.teamSlug}`}
                                     className="hover:opacity-80 transition-opacity block"
