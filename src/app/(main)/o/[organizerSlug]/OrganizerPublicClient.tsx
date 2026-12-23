@@ -42,6 +42,8 @@ export default function OrganizerPublicClient() {
 
   const canPreviewLogo = Boolean(organizer?.logoUrl && !avatarLoadError);
   const canPreviewBanner = Boolean(organizer?.bannerUrl && !bannerLoadError);
+  const DEFAULT_BANNER_URL =
+    "https://kastabola-assets.sgp1.cdn.digitaloceanspaces.com/banners/players/530f99d5-2d90-4fbb-8d64-2ef96b070369.webp";
 
   useEffect(() => {
     if (!previewImage) return;
@@ -142,15 +144,12 @@ export default function OrganizerPublicClient() {
     );
   }
 
-//   organizer.isVerified = true;
+  //   organizer.isVerified = true;
 
   return (
     <>
       <Header />
-      <PageBreadcrumb
-        fallbackHref="/eo"
-        items={[]}
-      />
+      <PageBreadcrumb fallbackHref="/eo" items={[]} />
       <div className="bg-background min-h-screen text-foreground font-sans select-none p-2 md:p-4 pb-16 transition-colors">
         {/* HERO / BRANDING HEADER */}
         <div className="relative bg-card border border-border-main rounded-3xl overflow-hidden shadow-2xl select-none max-w-6xl mx-auto">
@@ -192,12 +191,10 @@ export default function OrganizerPublicClient() {
                 </button>
               </>
             ) : (
-              <div
-                className="w-full h-full opacity-15 flex items-center justify-center"
-                style={{
-                  backgroundImage: `radial-gradient(var(--brand-volt) 1px, transparent 1px)`,
-                  backgroundSize: "16px 16px",
-                }}
+              <img
+                src={DEFAULT_BANNER_URL}
+                alt="KastaBola default banner"
+                className="w-full h-full object-cover object-center select-none pointer-events-none"
               />
             )}
 

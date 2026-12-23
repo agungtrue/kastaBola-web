@@ -1,4 +1,4 @@
-export type PlanType = "ppe" | "monthly";
+export type PlanType = "ppe" | "monthly" | "ppePro";
 
 export type PaymentStatus = "PENDING" | "VERIFYING" | "SUCCESS" | "PROCESSING";
 
@@ -29,12 +29,21 @@ export const PLANS: Record<PlanType, PlanDetail> = {
   },
   monthly: {
     id: "monthly",
-    name: "KASTA PRO MONTHLY PASS",
+    name: "KASTA PLUS MONTHLY",
     badge: "30 DAYS FULL ACCESS",
     price: 199000,
     duration: "30 Hari Penuh",
     description:
-      "Bebas input pertandingan, buat event FEO/Open List, dan kelola statistik tanpa batas selama 1 bulan.",
+      "Bebas input pertandingan, buat event FEO/Open List, dan kelola statistik secara mandiri selama 1 bulan.",
+  },
+  ppePro: {
+    id: "ppePro",
+    name: "KASTA PRO",
+    badge: "OFFICIAL ON-SITE",
+    price: 299000,
+    duration: "Harian (1 Hari Event)",
+    description:
+      "Terima beres dengan Official Resmi KastaBola di pinggir lapangan untuk pencatatan statistik & asisten turnamen.",
   },
 };
 

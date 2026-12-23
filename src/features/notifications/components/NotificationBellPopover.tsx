@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import {
   Bell,
+  BellOff,
   Check,
   X,
   Users,
@@ -11,12 +12,15 @@ import {
   UserPlus,
   ExternalLink,
   CheckCircle2,
+  Loader2,
 } from "lucide-react";
 import {
   PendingNotificationItem,
   usePendingNotifications,
   useRespondNotificationAction,
 } from "../hooks/useNotifications";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
+import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 
 function formatRelativeTime(isoDate: string) {
   const diffSec = Math.max(
@@ -54,10 +58,22 @@ function getBadgeStyle(type: PendingNotificationItem["type"]) {
 export function NotificationBellPopover() {
   const [open, setOpen] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [pushError, setPushError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { data, isLoading } = usePendingNotifications();
   const respondMutation = useRespondNotificationAction();
+
+  // Sesuaikan nama property token di useAuthStore kamu (mis. s.accessToken atau s.token)
+  const accessToken = useAuthStore((s: any) => s.accessToken ?? s.token);
+  const {
+    isSupported: isPushSupported,
+    isSubscribed: isPushSubscribed,
+    permission: pushPermission,
+    isLoading: isPushLoading,
+    subscribe: subscribePush,
+    unsubscribe: unsubscribePush,
+  } = usePushNotifications();
 
   const items = data?.items ?? [];
   const totalCount = data?.totalCount ?? 0;
@@ -98,6 +114,21 @@ export function NotificationBellPopover() {
         onSettled: () => setProcessingId(null),
       },
     );
+  };
+
+  const handleTogglePush = async () => {
+    if (!accessToken || isPushLoading) return;
+    setPushError(null);
+
+    if (isPushSubscribed) {
+      await unsubscribePush(accessToken);
+      return;
+    }
+
+    const res = await subscribePush(accessToken);
+    if (!res.success && res.message) {
+      setPushError(res.message);
+    }
   };
 
   return (
@@ -147,6 +178,57 @@ export function NotificationBellPopover() {
               <X className="w-4 h-4" />
             </button>
           </div>
+
+          {/* TOGGLE WEB PUSH NOTIFICATION */}
+          {isPushSupported && (
+            <div className="px-4 py-2.5 border-b border-border-main bg-subcard/40 flex flex-col gap-1.5 font-mono">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-foreground">
+                    Notifikasi Perangkat
+                  </p>
+                  <p className="text-[10px] text-brand-muted leading-tight">
+                    {pushPermission === "denied"
+                      ? "Diblokir di pengaturan browser"
+                      : isPushSubscribed
+                        ? "Aktif di perangkat ini"
+                        : "Info real-time gabung & ACC tim"}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleTogglePush}
+                  disabled={isPushLoading || pushPermission === "denied"}
+                  className={`px-2.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1.5 shrink-0 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                    isPushSubscribed
+                      ? "bg-card border border-border-main text-brand-muted hover:text-red-500 hover:border-red-500/40"
+                      : "bg-btn-volt-bg text-btn-volt-text hover:opacity-90"
+                  }`}
+                >
+                  {isPushLoading ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : isPushSubscribed ? (
+                    <>
+                      <BellOff className="w-3 h-3" />
+                      <span>MATIKAN</span>
+                    </>
+                  ) : (
+                    <>
+                      <Bell className="w-3 h-3" />
+                      <span>AKTIFKAN</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {pushError && (
+                <p className="text-[10px] text-red-500 leading-tight">
+                  {pushError}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* LIST ITEM */}
           <div className="max-h-[70vh] sm:max-h-[420px] overflow-y-auto divide-y divide-border-main/60">

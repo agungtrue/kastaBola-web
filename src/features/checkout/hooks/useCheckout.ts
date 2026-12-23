@@ -43,21 +43,50 @@ export function useCheckoutFlow(
     useState<SubscriptionInvoice | null>(null);
 
   const planKey: PlanType = useMemo(() => {
-    const normalized = (rawPlan || "monthly").toLowerCase();
-    const isPpe =
+    const normalized = (rawPlan || "KASTA_PLUS_MONTHLY").toLowerCase();
+
+    // Cek ppePro lebih dulu karena "ppe_matchday_pro" juga mengandung "ppe"
+    if (
+      normalized === "ppepro" ||
+      normalized === "ppe_matchday_pro" ||
+      normalized.includes("pro")
+    ) {
+      return "ppePro";
+    }
+
+    if (
       normalized === "ppe" ||
+      normalized === "ppe_matchday" ||
       normalized.includes("ppe") ||
-      normalized.includes("event");
-    return isPpe ? "ppe" : "monthly";
+      normalized.includes("event")
+    ) {
+      return "ppe";
+    }
+
+    return "monthly";
   }, [rawPlan]);
 
   const matchedApiPlan: SubscriptionPlan | undefined = useMemo(() => {
     const normalized = (rawPlan || "").toLowerCase();
-    return apiPlans.find((p) => {
-      if (p.id === rawPlan || p.code.toLowerCase() === normalized) return true;
-      if (planKey === "ppe") return p.type === "PAY_PER_EVENT";
-      return p.type === "MONTHLY_SUBS";
-    });
+
+    // 1. Prioritaskan exact match berdasarkan id atau code dari API
+    const exactMatch = apiPlans.find(
+      (p) => p.id === rawPlan || p.code.toLowerCase() === normalized,
+    );
+    if (exactMatch) return exactMatch;
+
+    // 2. Fallback berdasarkan planKey (spesifik ke code agar PPE & Kasta Pro tidak tertukar)
+    if (planKey === "ppePro") {
+      return apiPlans.find((p) => p.code === "PPE_MATCHDAY_PRO");
+    }
+
+    if (planKey === "ppe") {
+      return apiPlans.find((p) => p.code === "PPE_MATCHDAY");
+    }
+
+    return apiPlans.find(
+      (p) => p.code === "KASTA_PLUS_MONTHLY" || p.type === "MONTHLY_SUBS",
+    );
   }, [apiPlans, rawPlan, planKey]);
 
   const plan: PlanDetail = useMemo(() => {
@@ -67,14 +96,18 @@ export function useCheckoutFlow(
       return basePlan;
     }
 
+    const duration =
+      matchedApiPlan.durationDays === 1
+        ? planKey === "ppePro"
+          ? "Harian (1 Hari Event)"
+          : "24 Jam"
+        : `${matchedApiPlan.durationDays} Hari Penuh`;
+
     return {
       ...basePlan,
       name: matchedApiPlan.name || basePlan.name,
       price: Number(matchedApiPlan.price) || basePlan.price,
-      duration:
-        matchedApiPlan.durationDays === 1
-          ? "24 Jam"
-          : `${matchedApiPlan.durationDays} Hari Penuh`,
+      duration,
     };
   }, [planKey, matchedApiPlan]);
 
@@ -90,8 +123,7 @@ export function useCheckoutFlow(
     enabled: Boolean(
       isAuthenticated && createdInvoice?.id && paymentStatus === "VERIFYING",
     ),
-    refetchInterval:
-      paymentStatus === "VERIFYING" && isVisible ? 4000 : false,
+    refetchInterval: paymentStatus === "VERIFYING" && isVisible ? 4000 : false,
     refetchOnWindowFocus: true,
   });
 
