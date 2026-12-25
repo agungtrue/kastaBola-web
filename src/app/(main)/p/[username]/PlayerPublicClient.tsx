@@ -40,6 +40,15 @@ import { PlayerStatsTab } from "@/features/players/components/PlayerStatsTab";
 import { PlayerMatchHistoryTab } from "@/features/players/components/PlayerMatchHistoryTab";
 import ImageUploader from "@/components/common/ImageUploader";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
+import { useQueryTab } from "@/hooks/useQueryTab";
+
+export type TabIdType = "overview" | "history" | "edit";
+
+const PLAYER_DETAIL_TABS: readonly TabIdType[] = [
+  "overview",
+  "history",
+  "edit",
+] as const;
 
 export default function PlayerPublicClient() {
   const params = useParams();
@@ -60,9 +69,13 @@ export default function PlayerPublicClient() {
   const { data: myAccount } = useMyCustomerAccount(isOwner);
   const updateCustomerAccountMutation = useUpdateMyCustomerAccount();
 
-  const [activeTab, setActiveTab] = useState<"overview" | "history" | "edit">(
-    "overview",
-  );
+  const { activeTab, setActiveTab } = useQueryTab<TabIdType>({
+    paramName: "tab",
+    defaultTab: "overview",
+    validTabs: PLAYER_DETAIL_TABS,
+    historyMode: "replace",
+  });
+
   const [activeEditSubTab, setActiveEditSubTab] = useState<
     "identity" | "account"
   >("identity");

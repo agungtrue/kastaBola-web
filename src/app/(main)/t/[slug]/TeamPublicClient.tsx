@@ -23,6 +23,16 @@ import { TeamStatsTab } from "@/features/teams/components/TeamStatsTab";
 import { TeamProfileSettingsTab } from "@/features/teams/components/TeamProfileSettingsTab";
 import { TeamMatchHistoryTab } from "@/features/teams/components/TeamMatchHistoryTab";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
+import { useQueryTab } from "@/hooks/useQueryTab";
+
+const TEAM_DETAIL_TABS: readonly TeamDetailTabId[] = [
+  "lineup",
+  "roster",
+  "matches",
+  "upcoming",
+  "stats",
+  "settings",
+] as const;
 
 export default function TeamPublicClient() {
   const router = useRouter();
@@ -37,8 +47,6 @@ export default function TeamPublicClient() {
     error,
     isOwner,
     token,
-    activeTab,
-    setActiveTab,
     players,
     topPerformers,
     statsSummary,
@@ -51,6 +59,13 @@ export default function TeamPublicClient() {
     handleBannerChange,
     handleShareTeam,
   } = useTeamDetailManager();
+
+  const { activeTab, setActiveTab } = useQueryTab<TeamDetailTabId>({
+    paramName: "tab",
+    defaultTab: "lineup",
+    validTabs: TEAM_DETAIL_TABS,
+    historyMode: "replace",
+  });
 
   // MODE HUB: Jika dibuka tanpa slug (/dashboard/teams/manage)
   if (!slug) {

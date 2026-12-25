@@ -42,8 +42,6 @@ export function useTeamDetailManager() {
     return (paramSlug || querySlug).trim();
   }, [params?.slug, searchParams]);
 
-  const [activeTab, setActiveTab] = useState<TeamDetailTabId>("lineup");
-
   // Local preview hanya menyimpan file yang baru dipilih user di sesi ini
   const [localLogoPreview, setLocalLogoPreview] = useState<string | null>(null);
   const [localBannerPreview, setLocalBannerPreview] = useState<string | null>(
@@ -228,8 +226,6 @@ export function useTeamDetailManager() {
     refetch,
     isOwner,
     token,
-    activeTab,
-    setActiveTab,
     players,
     topPerformers,
     statsSummary,
