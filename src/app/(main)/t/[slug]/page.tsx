@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import TeamPublicClient from "./TeamPublicClient";
+import { Suspense } from "react";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -104,6 +105,16 @@ export async function generateMetadata({
   };
 }
 
-export default function PublicTeamPage() {
-  return <TeamPublicClient />;
+export default function Page() {
+  return (
+    <Suspense
+      fallback={
+        <div className="bg-background min-h-screen flex items-center justify-center font-mono text-xs uppercase text-brand-volt">
+          MEMUAT PROFIL TIM...
+        </div>
+      }
+    >
+      <TeamPublicClient />
+    </Suspense>
+  );
 }

@@ -18,15 +18,27 @@ import { OrganizerUpcomingEventsTab } from "@/features/organizers/components/Org
 import { OrganizerRulesTab } from "@/features/organizers/components/OrganizerRulesTab";
 import { OrganizerPastEventsTab } from "@/features/organizers/components/OrganizerPastEventsTab";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
+import { useQueryTab } from "@/hooks/useQueryTab";
+
+export type TabIdType = "UPCOMING" | "RULES" | "PAST";
+
+const ORGANIZER_DETAIL_TABS: readonly TabIdType[] = [
+  "UPCOMING",
+  "RULES",
+  "PAST",
+] as const;
 
 export default function OrganizerPublicClient() {
   const params = useParams();
   const slug = params.organizerSlug as string;
   const { data: organizer, isLoading } = useOrganizerDetailBySlug(slug);
 
-  const [activeTab, setActiveTab] = useState<"UPCOMING" | "RULES" | "PAST">(
-    "UPCOMING",
-  );
+  const { activeTab, setActiveTab } = useQueryTab<TabIdType>({
+    paramName: "tab",
+    defaultTab: "UPCOMING",
+    validTabs: ORGANIZER_DETAIL_TABS,
+    historyMode: "replace",
+  });
 
   {
     /* STATE & ESCAPE LISTENER (TAMBAHKAN DI ATAS RETURN) */

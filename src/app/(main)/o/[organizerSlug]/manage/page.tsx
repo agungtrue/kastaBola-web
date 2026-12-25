@@ -24,13 +24,13 @@ import { toast } from "sonner";
 import Header from "@/components/Header";
 import { AccessStatusNotice } from "@/components/AccessStatusNotice";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
-import { useActionGuard } from "@/hooks/useActionGuard";
 import {
   useOrganizerDetailBySlug,
   useUpdateOrganizer,
 } from "@/features/organizers/hooks/useOrganizers";
 import ImageUploader from "@/components/common/ImageUploader";
 import { SmartInput } from "@/components/common/SmartInput";
+import { useQueryTab } from "@/hooks/useQueryTab";
 
 interface OrganizerFormData {
   name: string;
@@ -44,6 +44,14 @@ interface OrganizerFormData {
   isActive: boolean;
 }
 
+export type TabIdType = "PROFILE" | "BANK" | "EVENTS";
+
+const EO_DETAIL_TABS: readonly TabIdType[] = [
+  "PROFILE",
+  "BANK",
+  "EVENTS",
+] as const;
+
 export default function EOManageProfilePage() {
   const params = useParams();
   const router = useRouter();
@@ -52,8 +60,6 @@ export default function EOManageProfilePage() {
   const user = useAuthStore((s) => s.user);
   const token = useAuthStore((s) => s.token ?? "");
   // console.log({ token });
-  const { runGuardedAction } = useActionGuard();
-
   const {
     data: organizer,
     isLoading,
@@ -65,9 +71,12 @@ export default function EOManageProfilePage() {
     organizerSlug,
   );
 
-  const [activeTab, setActiveTab] = useState<"PROFILE" | "BANK" | "EVENTS">(
-    "PROFILE",
-  );
+  const { activeTab, setActiveTab } = useQueryTab<TabIdType>({
+    paramName: "tab",
+    defaultTab: "PROFILE",
+    validTabs: EO_DETAIL_TABS,
+    historyMode: "replace",
+  });
 
   const [formData, setFormData] = useState<OrganizerFormData>({
     name: "",

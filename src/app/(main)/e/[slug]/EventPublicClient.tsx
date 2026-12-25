@@ -43,6 +43,7 @@ import DetailPageSkeleton from "@/components/ui/DetailPageSkeleton";
 import EventChampionBanner from "@/features/events/components/EventChampionBanner";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
+import { useQueryTab } from "@/hooks/useQueryTab";
 
 // Interfaces & Types (Kompatibel dengan API Backend & Fallback Mock)
 export interface EventDetailItem {
@@ -106,6 +107,23 @@ export interface EventDetailItem {
   isRegistrationLocked?: boolean;
 }
 
+export type TabIdType =
+  | "INFO"
+  | "SCHEDULE"
+  | "STANDINGS"
+  | "STATS"
+  | "BRACKET"
+  | "KNOCKOUT";
+
+const EVENT_PUBLIC_PAGE: readonly TabIdType[] = [
+  "INFO",
+  "SCHEDULE",
+  "STANDINGS",
+  "STATS",
+  "BRACKET",
+  "KNOCKOUT",
+] as const;
+
 export default function EventPublicClient() {
   const params = useParams();
   const router = useRouter();
@@ -115,10 +133,13 @@ export default function EventPublicClient() {
 
   const [copiedLink, setCopiedLink] = useState(false);
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
-  // Main Tabs State (5 Focused Tabs)
-  const [activeTab, setActiveTab] = useState<
-    "INFO" | "SCHEDULE" | "STANDINGS" | "STATS" | "BRACKET" | "KNOCKOUT"
-  >("INFO");
+
+  const { activeTab, setActiveTab } = useQueryTab<TabIdType>({
+    paramName: "tab",
+    defaultTab: "INFO",
+    validTabs: EVENT_PUBLIC_PAGE,
+    historyMode: "replace",
+  });
 
   // Fase 1.1: Fetch Latest Event Data via TanStack Query
   const {
@@ -340,8 +361,7 @@ export default function EventPublicClient() {
       ? ((event as any).createdByPlayer ?? (event as any).hostPlayer ?? null)
       : null;
 
-  const resolvedBannerUrl =
-    event.bannerUrl || DEFAULT_SPARING_BANNER_URL;
+  const resolvedBannerUrl = event.bannerUrl || DEFAULT_SPARING_BANNER_URL;
 
   // Normalisasi objek event untuk prop ApplyEventModal
   const modalEventPayload: EventDetail = {
