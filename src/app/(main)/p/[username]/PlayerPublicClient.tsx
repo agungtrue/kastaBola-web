@@ -385,7 +385,7 @@ export default function PlayerPublicClient() {
           {/* PLAYER HEADER CARD */}
           <div className="relative bg-card border border-border-main rounded-3xl overflow-hidden shadow-2xl">
             {/* BANNER SECTION */}
-            <div className="group relative w-full aspect-[3/1] min-h-[130px] max-h-[340px] bg-gradient-to-r from-card via-subcard to-card overflow-hidden">
+            <div className="group relative w-full aspect-[3/1] min-h-[130px] max-h-[300px] bg-gradient-to-r from-card via-subcard to-card overflow-hidden">
               {hasCustomBanner ? (
                 <>
                   <img
@@ -403,7 +403,7 @@ export default function PlayerPublicClient() {
                         shape: "banner",
                       })
                     }
-                    className="w-full h-full object-cover object-center cursor-zoom-in group-hover:scale-[1.01] transition-transform duration-300"
+                    className="w-full h-full object-cover object-center cursor-zoom-in group-hover:scale-[1.015] transition-transform duration-300"
                   />
 
                   {/* INDIKATOR HALUS DI POJOK KIRI ATAS SAAT HOVER */}
@@ -434,11 +434,29 @@ export default function PlayerPublicClient() {
                 />
               )}
 
-              <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card/80 via-card/20 to-transparent pointer-events-none" />
-              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-brand-volt via-brand-gold to-brand-volt z-10 pointer-events-none" />
+              {/* OVERLAY GRADIENT & TOP ACCENT */}
+              <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-card/90 via-card/30 to-transparent pointer-events-none" />
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-brand-volt via-brand-gold to-brand-volt z-10 pointer-events-none" />
 
-              {/* TOMBOL UPLOAD OWNER TERISOLASI DI Z-20 */}
-              <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-20 font-mono flex items-center gap-2">
+              {/* ACTION CLUSTER POJOK KANAN ATAS (SHARE + UPLOAD BANNER) */}
+              <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-20 font-mono flex items-center gap-1.5 sm:gap-2">
+                <button
+                  type="button"
+                  onClick={handleShareProfile}
+                  aria-label="Bagikan profil"
+                  title="Bagikan profil"
+                  className="h-8 sm:h-8 px-2.5 sm:px-3 rounded-full bg-background/80 hover:bg-background backdrop-blur-md border border-border-main hover:border-brand-volt/50 text-foreground text-[10px] sm:text-[11px] font-bold transition-all active:scale-95 flex items-center gap-1.5 shadow-md cursor-pointer"
+                >
+                  {copiedLink ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-500" />
+                  ) : (
+                    <Share2 className="w-3.5 h-3.5 text-brand-volt" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {copiedLink ? "TERSALIN" : "BAGIKAN"}
+                  </span>
+                </button>
+
                 {isOwner && token && (
                   <ImageUploader
                     variant="compact-button"
@@ -455,10 +473,9 @@ export default function PlayerPublicClient() {
             </div>
 
             {/* PROFILE CONTENT SECTION */}
-            <div className="px-5 sm:px-8 pb-6">
-              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-5 text-center sm:text-left">
-                {/* HANYA AVATAR YANG OVERLAP KE BANNER */}
-                {/* AVATAR CONTAINER */}
+            <div className="px-5 sm:px-8 pb-6 sm:pb-7">
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3.5 sm:gap-6 text-center sm:text-left">
+                {/* AVATAR CONTAINER (Overlap ke Banner) */}
                 <div className="relative shrink-0 -mt-12 sm:-mt-14 z-10">
                   {canPreviewAvatar ? (
                     <button
@@ -494,8 +511,9 @@ export default function PlayerPublicClient() {
                     </div>
                   )}
 
+                  {/* NOMOR PUNGGUNG BADGE */}
                   {apiPlayer.jerseyNumber != null && (
-                    <span className="pointer-events-none absolute -top-1 -left-1 bg-card text-brand-volt border border-brand-volt/40 font-mono font-black text-[10px] px-2 py-0.5 rounded-md shadow-md">
+                    <span className="pointer-events-none absolute -top-1 -left-1 bg-card text-brand-volt border-2 border-card ring-1 ring-brand-volt/40 font-mono font-black text-[11px] px-2 py-0.5 rounded-full shadow-lg">
                       #{apiPlayer.jerseyNumber}
                     </span>
                   )}
@@ -516,77 +534,53 @@ export default function PlayerPublicClient() {
                   )}
                 </div>
 
-                {/* LIGHTBOX MODAL PREVIEW AVATAR */}
-                {previewImage && (
-                  <div
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={`Preview ${previewImage.title}`}
-                    onClick={() => setPreviewImage(null)}
-                    className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-150"
-                  >
-                    <div
-                      onClick={(e) => e.stopPropagation()}
-                      className={`relative w-full flex flex-col items-center gap-4 ${
-                        previewImage.shape === "banner"
-                          ? "max-w-4xl"
-                          : "max-w-sm sm:max-w-md"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setPreviewImage(null)}
-                        aria-label="Tutup preview"
-                        className="self-end w-9 h-9 rounded-full bg-card/90 hover:bg-card text-foreground border border-border-main flex items-center justify-center shadow-lg cursor-pointer transition-colors"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
+                {/* BLOK IDENTITAS PEMAIN */}
+                <div className="space-y-2.5 pt-0.5 sm:pt-3 flex-1 min-w-0">
+                  {/* BARIS 1: NAMA LENGKAP + VERIFIED BADGE */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-center sm:justify-start gap-1.5">
+                      <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-foreground leading-none break-words">
+                        {apiPlayer.fullName}
+                      </h1>
+                      {apiPlayer.isVerified && (
+                        <BadgeCheck
+                          className="w-5 h-5 sm:w-6 sm:h-6 text-brand-volt shrink-0"
+                          title="Verified Player KastaBola"
+                        />
+                      )}
+                    </div>
 
-                      {previewImage.shape === "banner" ? (
-                        <div className="w-full aspect-[3/1] rounded-2xl sm:rounded-3xl border-2 border-card ring-2 ring-brand-volt/40 overflow-hidden bg-background shadow-2xl">
-                          <img
-                            src={previewImage.url}
-                            alt={previewImage.title}
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                      ) : (
-                        <div className="w-64 h-64 sm:w-80 sm:h-80 rounded-full border-4 border-card ring-4 ring-brand-volt/40 overflow-hidden bg-background shadow-2xl">
-                          <img
-                            src={previewImage.url}
-                            alt={previewImage.title}
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
+                    {/* BARIS 2: HANDLE, POSISI & DOMISILI (Clean Meta Row ala Sosmed) */}
+                    <div className="font-mono text-xs text-brand-muted flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1.5">
+                      {apiPlayer.nickname && (
+                        <span className="font-bold text-brand-gold">
+                          @{apiPlayer.nickname}
+                        </span>
                       )}
 
-                      <div className="bg-card/90 backdrop-blur-md border border-border-main px-4 py-2 rounded-full text-center font-mono shadow-lg">
-                        <p className="text-xs sm:text-sm font-black uppercase text-foreground">
-                          {previewImage.title}
-                        </p>
-                        {previewImage.subtitle && (
-                          <p className="text-[11px] font-bold text-brand-gold">
-                            {previewImage.subtitle}
-                          </p>
-                        )}
-                      </div>
+                      {apiPlayer.position && (
+                        <span className="bg-brand-volt/15 text-brand-volt border border-brand-volt/30 text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-widest leading-tight">
+                          {apiPlayer.position}
+                        </span>
+                      )}
+
+                      {apiPlayer.city && (
+                        <span className="inline-flex items-center gap-1 text-foreground/85">
+                          <MapPin className="w-3.5 h-3.5 text-brand-gold shrink-0" />
+                          <span>{apiPlayer.city}</span>
+                        </span>
+                      )}
                     </div>
                   </div>
-                )}
 
-                {/* BLOK IDENTITAS DUDUK RAPI DI BAWAH BANNER */}
-                <div className="space-y-2.5 pt-1 sm:pt-3 font-mono flex-1 min-w-0 text-center sm:text-left">
-                  {/* BARIS 1: KLUB UTAMA (CLICKABLE + LOGO + VERIFIED), POSISI & STATUS VERIFIED PLAYER */}
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                    {apiPlayer.team && (
+                  {/* BARIS 3: AFFILIATED CLUB PILL */}
+                  {apiPlayer.team && (
+                    <div className="flex justify-center sm:justify-start pt-0.5">
                       <Link
                         href={`/t/${encodeURIComponent(apiPlayer.team.slug)}`}
-                        className="group bg-subcard hover:bg-card text-foreground border border-border-main hover:border-brand-volt/50 pl-1.5 pr-2.5 py-1 rounded-full inline-flex items-center gap-2 transition-all shadow-sm max-w-full"
+                        className="group bg-subcard hover:bg-card border border-border-main hover:border-brand-volt/50 pl-1.5 pr-3 py-1 rounded-full inline-flex items-center gap-2 transition-all active:opacity-80 shadow-sm max-w-full"
                       >
-                        {/* LOGO KLUB */}
-                        <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-background border border-border-main ring-1 ring-brand-gold/40 flex items-center justify-center overflow-hidden shrink-0">
+                        <div className="w-6 h-6 rounded-full bg-background border border-border-main ring-1 ring-brand-gold/40 flex items-center justify-center overflow-hidden shrink-0">
                           {apiPlayer.team.logoUrl && !teamLogoError ? (
                             <img
                               src={apiPlayer.team.logoUrl}
@@ -600,8 +594,7 @@ export default function PlayerPublicClient() {
                           )}
                         </div>
 
-                        {/* NAMA KLUB + VERIFIED KLUB */}
-                        <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-foreground group-hover:text-brand-volt transition-colors truncate max-w-[165px] sm:max-w-[230px]">
+                        <span className="font-mono text-[11px] sm:text-xs font-black uppercase tracking-wider text-foreground group-hover:text-brand-volt transition-colors truncate max-w-[200px] sm:max-w-[260px]">
                           {apiPlayer.team.name}
                         </span>
 
@@ -614,73 +607,19 @@ export default function PlayerPublicClient() {
 
                         <ChevronRight className="w-3.5 h-3.5 text-brand-muted group-hover:text-brand-volt group-hover:translate-x-0.5 transition-all shrink-0" />
                       </Link>
-                    )}
-
-                    {apiPlayer.position && (
-                      <span className="bg-brand-volt/10 text-brand-volt border border-brand-volt/25 text-[10px] sm:text-[11px] font-black px-3 py-1.5 rounded-full uppercase tracking-widest">
-                        {apiPlayer.position}
-                      </span>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={handleShareProfile}
-                      className="bg-background/85 hover:bg-background border border-border-main hover:border-brand-volt/40 text-brand-muted hover:text-foreground px-2.5 py-1.5 sm:px-3.5 rounded-xl text-[10px] sm:text-xs font-bold transition-all flex items-center gap-1.5 backdrop-blur-md shadow-lg cursor-pointer"
-                    >
-                      {copiedLink ? (
-                        <Check className="w-3.5 h-3.5 text-green-600 dark:text-green-400" />
-                      ) : (
-                        <Share2 className="w-3.5 h-3.5 text-brand-volt" />
-                      )}
-                      <span>{copiedLink ? "TERSALIN" : "BAGIKAN"}</span>
-                    </button>
-                  </div>
-
-                  {/* BARIS 2: NAMA LENGKAP + CENTANG VERIFIED INLINE */}
-                  <div className="flex items-center justify-center sm:justify-start gap-2">
-                    <h1 className="text-2xl sm:text-3xl md:text-4xl font-black uppercase tracking-tight text-foreground leading-tight break-words">
-                      {apiPlayer.fullName}
-                    </h1>
-                    {apiPlayer.isVerified && (
-                      <BadgeCheck
-                        className="w-6 h-6 sm:w-7 sm:h-7 text-brand-volt shrink-0"
-                        title="Verified Player KastaBola"
-                      />
-                    )}
-                  </div>
-
-                  {/* BARIS 3: HANDLE NICKNAME & DOMISILI KOTA */}
-                  {(apiPlayer.nickname || apiPlayer.city) && (
-                    <div className="text-xs text-brand-muted flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                      {apiPlayer.nickname && (
-                        <span className="font-bold text-brand-gold">
-                          @{apiPlayer.nickname}
-                        </span>
-                      )}
-
-                      {apiPlayer.nickname && apiPlayer.city && (
-                        <span className="text-border-main">•</span>
-                      )}
-
-                      {apiPlayer.city && (
-                        <span className="inline-flex items-center gap-1 text-foreground/90">
-                          <MapPin className="w-3.5 h-3.5 text-brand-gold shrink-0" />
-                          <span>{apiPlayer.city}</span>
-                        </span>
-                      )}
                     </div>
                   )}
 
                   {/* BARIS 4: BIO SINGKAT */}
                   {apiPlayer.bio && (
-                    <p className="text-xs sm:text-sm font-sans text-brand-muted max-w-xl mx-auto sm:mx-0 pt-0.5 leading-relaxed">
+                    <p className="text-sm text-brand-muted max-w-xl mx-auto sm:mx-0 leading-relaxed pt-0.5">
                       {apiPlayer.bio}
                     </p>
                   )}
 
                   {/* BARIS 5: TAUTAN SOSIAL MEDIA PUBLIK */}
                   {(cleanIg || cleanTiktok) && (
-                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-0.5">
                       {cleanIg && (
                         <a
                           href={`https://instagram.com/${cleanIg}`}
@@ -688,7 +627,7 @@ export default function PlayerPublicClient() {
                           rel="noopener noreferrer"
                           title={`Instagram @${cleanIg}`}
                           aria-label={`Instagram @${cleanIg}`}
-                          className="inline-flex items-center gap-1.5 text-[11px] bg-subcard hover:border-brand-gold/50 border border-border-main text-foreground px-2.5 py-1.5 rounded-xl transition-colors"
+                          className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold bg-subcard hover:border-brand-gold/50 border border-border-main text-foreground px-3 py-1.5 rounded-full transition-colors active:opacity-80"
                         >
                           <svg
                             viewBox="0 0 24 24"
@@ -723,7 +662,7 @@ export default function PlayerPublicClient() {
                           rel="noopener noreferrer"
                           title={`TikTok @${cleanTiktok}`}
                           aria-label={`TikTok @${cleanTiktok}`}
-                          className="inline-flex items-center gap-1.5 text-[11px] bg-subcard hover:border-brand-volt/50 border border-border-main text-foreground px-2.5 py-1.5 rounded-xl transition-colors"
+                          className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold bg-subcard hover:border-brand-volt/50 border border-border-main text-foreground px-3 py-1.5 rounded-full transition-colors active:opacity-80"
                         >
                           <svg
                             viewBox="0 0 24 24"
@@ -743,6 +682,66 @@ export default function PlayerPublicClient() {
               </div>
             </div>
           </div>
+
+          {/* LIGHTBOX MODAL PREVIEW (Diletakkan di luar card agar struktur DOM bersih) */}
+          {previewImage && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Preview ${previewImage.title}`}
+              onClick={() => setPreviewImage(null)}
+              className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-150"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className={`relative w-full flex flex-col items-center gap-4 ${
+                  previewImage.shape === "banner"
+                    ? "max-w-4xl"
+                    : "max-w-sm sm:max-w-md"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setPreviewImage(null)}
+                  aria-label="Tutup preview"
+                  className="self-end w-9 h-9 rounded-full bg-card/90 hover:bg-card text-foreground border border-border-main flex items-center justify-center shadow-lg cursor-pointer transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+
+                {previewImage.shape === "banner" ? (
+                  <div className="w-full aspect-[3/1] rounded-2xl sm:rounded-3xl border-2 border-card ring-2 ring-brand-volt/40 overflow-hidden bg-background shadow-2xl">
+                    <img
+                      src={previewImage.url}
+                      alt={previewImage.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-64 h-64 sm:w-80 sm:h-80 rounded-full border-4 border-card ring-4 ring-brand-volt/40 overflow-hidden bg-background shadow-2xl">
+                    <img
+                      src={previewImage.url}
+                      alt={previewImage.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+
+                <div className="bg-card/90 backdrop-blur-md border border-border-main px-4 py-2 rounded-full text-center font-mono shadow-lg">
+                  <p className="text-xs sm:text-sm font-black uppercase text-foreground">
+                    {previewImage.title}
+                  </p>
+                  {previewImage.subtitle && (
+                    <p className="text-[11px] font-bold text-brand-gold">
+                      {previewImage.subtitle}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* MAIN NAVIGATION TABS */}
           <div className="flex border-b border-border-main font-mono text-xs overflow-x-auto scrollbar-none">

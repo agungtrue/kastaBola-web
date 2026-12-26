@@ -215,9 +215,10 @@ export default function OrganizerPublicClient() {
           </div>
 
           {/* HEADER CONTENT */}
-          <div className="px-5 sm:px-8 pb-6">
-            <div className="flex flex-col md:flex-row md:items-start justify-between gap-5 relative z-10">
-              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left min-w-0">
+          <div className="px-5 sm:px-8 pb-6 sm:pb-7">
+            <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 sm:gap-5 relative z-10">
+              {/* BLOK KIRI: LOGO + IDENTITAS EO */}
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3.5 sm:gap-5 text-center sm:text-left min-w-0 flex-1">
                 {/* EO LOGO (OVERLAP KE BANNER + ROUNDED-FULL + PREVIEW) */}
                 <div className="relative shrink-0 -mt-12 sm:-mt-14 z-10">
                   {canPreviewLogo ? (
@@ -253,62 +254,62 @@ export default function OrganizerPublicClient() {
                   )}
                 </div>
 
-                {/* BLOK IDENTITAS (BERSIH DI ATAS BG-CARD SEHINGGA JUDUL 100% KONTRAS) */}
-                <div className="space-y-2 pt-1 sm:pt-3.5 font-mono flex-1 min-w-0">
-                  {/* BARIS BADGE STATUS: OFFICIAL ORGANIZER + VERIFIED */}
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                    {/* <span className="bg-brand-volt/10 text-brand-volt border border-brand-volt/25 px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wider inline-flex items-center gap-1.5">
-                      <ShieldCheck className="w-3.5 h-3.5 text-brand-volt shrink-0" />
-                      <span>OFFICIAL ORGANIZER</span>
-                    </span> */}
+                {/* BLOK IDENTITAS (Identity First) */}
+                <div className="space-y-2 pt-0.5 sm:pt-3 flex-1 min-w-0">
+                  {/* BARIS 1: NAMA EO + CENTANG VERIFIED INLINE */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-center sm:justify-start gap-1.5">
+                      <h1 className="text-2xl sm:text-3xl md:text-4xl font-black uppercase text-foreground tracking-tight leading-none break-words">
+                        {organizer.name}
+                      </h1>
 
-                    {/* {organizer.isVerified && (
-                      <span className="inline-flex items-center gap-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 text-[10px] sm:text-[11px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider">
-                        <BadgeCheck className="w-3.5 h-3.5 shrink-0" />
-                        <span>VERIFIED</span>
+                      {organizer.isVerified && (
+                        <BadgeCheck
+                          className="w-5 h-5 sm:w-7 sm:h-7 text-brand-volt shrink-0"
+                          title="Verified Organizer KastaBola"
+                        />
+                      )}
+                    </div>
+
+                    {/* BARIS 2: HANDLE, BADGE ORGANIZER & TOTAL EVENT (Clean Meta Row ala Sosmed) */}
+                    <div className="font-mono text-xs text-brand-muted flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1.5">
+                      {organizer.slug && (
+                        <span className="font-bold text-brand-gold">
+                          @{organizer.slug}
+                        </span>
+                      )}
+
+                      {/* <span className="bg-brand-volt/15 text-brand-volt border border-brand-volt/30 text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-widest leading-tight">
+                        ORGANIZER
+                      </span> */}
+
+                      <span className="inline-flex items-center gap-1 text-foreground/85">
+                        <Calendar className="w-3.5 h-3.5 text-brand-volt shrink-0" />
+                        <span className="font-bold tabular-nums">
+                          {totalPublicEvents}
+                        </span>{" "}
+                        <span>Event</span>
                       </span>
-                    )} */}
+                    </div>
                   </div>
 
-                  {/* NAMA EO + CENTANG VERIFIED INLINE */}
-                  <div className="flex items-center justify-center sm:justify-start gap-2">
-                    <h1 className="text-2xl sm:text-3xl md:text-4xl font-black uppercase text-foreground tracking-tight leading-tight break-words">
-                      {organizer.name}
-                    </h1>
-
-                    {organizer.isVerified && (
-                      <BadgeCheck
-                        className="w-6 h-6 sm:w-7 sm:h-7 text-brand-volt shrink-0"
-                        title="Verified Organizer KastaBola"
-                      />
-                    )}
-                  </div>
-
-                  {/* DESKRIPSI EO */}
-                  <p className="text-xs sm:text-sm text-brand-muted max-w-xl mx-auto sm:mx-0 leading-relaxed font-sans">
+                  {/* BARIS 3: DESKRIPSI EO */}
+                  <p className="text-sm text-brand-muted max-w-xl mx-auto sm:mx-0 leading-relaxed pt-0.5">
                     {organizer.description ||
                       "Penyelenggara event pertandingan fun soccer, trofeo & sparing resmi di Kastabola."}
                   </p>
-
-                  {/* TOTAL EVENT COUNTER */}
-                  <div className="flex items-center justify-center sm:justify-start gap-4 text-xs pt-0.5">
-                    <span className="inline-flex items-center gap-1.5 text-foreground font-bold">
-                      <Calendar className="w-3.5 h-3.5 text-brand-volt shrink-0" />
-                      <span className="tabular-nums">{totalPublicEvents}</span>{" "}
-                      Pertandingan Terdaftar
-                    </span>
-                  </div>
                 </div>
               </div>
 
-              {/* SHARE BUTTON */}
-              <div className="flex items-center gap-2 w-full md:w-auto sm:pt-3.5 font-mono shrink-0">
+              {/* SHARE BUTTON (Desktop: kanan atas sejajar nama, Mobile: full width ringkas) */}
+              <div className="flex items-center justify-center md:justify-end w-full md:w-auto sm:pt-3 font-mono shrink-0">
                 <button
                   type="button"
                   onClick={handleShareProfile}
-                  className="w-full md:w-auto bg-subcard hover:bg-card border border-border-main hover:border-brand-volt/40 text-brand-muted hover:text-foreground px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+                  aria-label="Bagikan profil organizer"
+                  className="w-full md:w-auto bg-subcard hover:bg-card border border-border-main hover:border-brand-volt/40 text-foreground px-4 py-2.5 rounded-xl text-xs font-bold transition-all active:scale-[0.98] flex items-center justify-center gap-2 shadow-sm cursor-pointer whitespace-nowrap"
                 >
-                  <Share2 className="w-4 h-4 text-brand-volt" />
+                  <Share2 className="w-4 h-4 text-brand-volt shrink-0" />
                   <span>BAGIKAN PROFIL</span>
                 </button>
               </div>

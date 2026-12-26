@@ -406,6 +406,50 @@ export default function EventPublicClient() {
     confirmedParticipants: event.confirmedParticipants ?? [],
   };
 
+  const hostInfo = isSparing
+    ? hostTeam
+      ? {
+          href: `/t/${encodeURIComponent(hostTeam.slug || hostTeam.teamId || hostTeam.id)}`,
+          name: hostTeam.name,
+          logoUrl: hostTeam.logoUrl,
+          isVerified: Boolean(hostTeam.isVerified),
+          label: "HOSTED BY",
+          verifiedTitle: "Verified Club KastaBola",
+        }
+      : hostPlayer
+        ? {
+            href: `/p/${encodeURIComponent(hostPlayer.nickname || hostPlayer.id)}`,
+            name: hostPlayer.fullName || hostPlayer.nickname || "Host",
+            logoUrl: hostPlayer.avatarUrl,
+            isVerified: Boolean(hostPlayer.isVerified),
+            label: "HOSTED BY",
+            verifiedTitle: "Verified Player KastaBola",
+          }
+        : event.organizer
+          ? {
+              href: `/o/${encodeURIComponent(event.organizer.slug)}`,
+              name: event.organizer.name,
+              logoUrl: event.organizer.logoUrl,
+              isVerified: Boolean(
+                event.organizer.isVerified || event.organizer.verified,
+              ),
+              label: "HOST",
+              verifiedTitle: "Verified Organizer KastaBola",
+            }
+          : null
+    : event.organizer
+      ? {
+          href: `/o/${encodeURIComponent(event.organizer.slug)}`,
+          name: event.organizer.name,
+          logoUrl: event.organizer.logoUrl,
+          isVerified: Boolean(
+            event.organizer.isVerified || event.organizer.verified,
+          ),
+          label: "HOST",
+          verifiedTitle: "Verified Organizer KastaBola",
+        }
+      : null;
+
   return (
     <>
       <Header />
@@ -436,202 +480,104 @@ export default function EventPublicClient() {
           </div>
 
           {/* HEADER CONTENT — JUDUL SELALU DI AREA CARD (BEBAS OVERLAP BANNER) */}
-          <div className="px-5 sm:px-8 pt-4 sm:pt-5 pb-6">
+          <div className="px-5 sm:px-8 pt-2 sm:pt-4 pb-6 sm:pb-7">
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 sm:gap-5 relative z-10">
-              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3.5 sm:gap-4 text-center sm:text-left min-w-0 flex-1">
-                {/* AVATAR HOST ROUNDED-FULL (SPARING -> TIM/PLAYER | EVENT -> EO) */}
-                {(() => {
-                  const hostDisplay = isSparing
-                    ? hostTeam
-                      ? {
-                          href: `/t/${encodeURIComponent(hostTeam.slug || hostTeam.teamId || hostTeam.id)}`,
-                          name: hostTeam.name,
-                          logoUrl: hostTeam.logoUrl,
-                          isVerified: Boolean(hostTeam.isVerified),
-                          roleLabel: "HOSTED BY:",
-                          verifiedTitle: "Verified Club KastaBola",
-                        }
-                      : hostPlayer
-                        ? {
-                            href: `/p/${encodeURIComponent(hostPlayer.nickname || hostPlayer.id)}`,
-                            name:
-                              hostPlayer.fullName ||
-                              hostPlayer.nickname ||
-                              "Host",
-                            logoUrl: hostPlayer.avatarUrl,
-                            isVerified: Boolean(hostPlayer.isVerified),
-                            roleLabel: "HOSTED BY:",
-                            verifiedTitle: "Verified Player KastaBola",
-                          }
-                        : event.organizer
-                          ? {
-                              href: `/o/${encodeURIComponent(event.organizer.slug)}`,
-                              name: event.organizer.name,
-                              logoUrl: event.organizer.logoUrl,
-                              isVerified: Boolean(
-                                event.organizer.isVerified ||
-                                event.organizer.verified,
-                              ),
-                              roleLabel: "HOST:",
-                              verifiedTitle: "Verified Organizer KastaBola",
-                            }
-                          : null
-                    : event.organizer
-                      ? {
-                          href: `/o/${encodeURIComponent(event.organizer.slug)}`,
-                          name: event.organizer.name,
-                          logoUrl: event.organizer.logoUrl,
-                          isVerified: Boolean(
-                            event.organizer.isVerified ||
-                            event.organizer.verified,
-                          ),
-                          roleLabel: "HOST:",
-                          verifiedTitle: "Verified Organizer KastaBola",
-                        }
-                      : null;
+              {/* BLOK KIRI: AVATAR HOST + IDENTITAS EVENT */}
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3.5 sm:gap-5 text-center sm:text-left min-w-0 flex-1">
+                {/* AVATAR HOST ROUNDED-FULL */}
+                {hostInfo && (
+                  <Link
+                    href={hostInfo.href}
+                    title={hostInfo.name}
+                    className="group relative -mt-12 sm:-mt-14 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-background border-4 border-card ring-2 ring-brand-volt/40 hover:ring-brand-volt flex items-center justify-center font-mono font-black text-xl sm:text-2xl text-brand-volt overflow-hidden shadow-2xl shrink-0 transition-all active:opacity-80"
+                  >
+                    {hostInfo.logoUrl ? (
+                      <img
+                        src={hostInfo.logoUrl}
+                        alt={hostInfo.name}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      hostInfo.name.slice(0, 2).toUpperCase()
+                    )}
+                  </Link>
+                )}
 
-                  if (!hostDisplay) return null;
+                {/* BLOK IDENTITAS EVENT (Identity First) */}
+                <div className="space-y-2 pt-0.5 sm:pt-3 min-w-0 flex-1">
+                  {/* BARIS 1: JUDUL EVENT */}
+                  <div className="space-y-1.5">
+                    <h1 className="text-2xl sm:text-3xl md:text-4xl font-black uppercase text-foreground tracking-tight leading-none break-words">
+                      {event.title}
+                    </h1>
 
-                  return (
-                    <Link
-                      href={hostDisplay.href}
-                      title={hostDisplay.name}
-                      className="group relative -mt-12 sm:-mt-14 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-background border-4 border-card ring-2 ring-brand-volt/40 hover:ring-brand-volt flex items-center justify-center font-mono font-black text-xl sm:text-2xl text-brand-volt overflow-hidden shadow-2xl shrink-0 transition-all"
-                    >
-                      {hostDisplay.logoUrl ? (
-                        <img
-                          src={hostDisplay.logoUrl}
-                          alt={hostDisplay.name}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        hostDisplay.name.slice(0, 2).toUpperCase()
+                    {/* BARIS 2: CLEAN META ROW (TYPE, FORMAT, LIVE, PREMIUM) */}
+                    <div className="font-mono flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2">
+                      <span className="bg-brand-volt/15 text-brand-volt border border-brand-volt/30 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-widest leading-tight">
+                        {event.eventType?.replaceAll("_", " ")}
+                      </span>
+
+                      {event.gameFormat && (
+                        <span className="bg-subcard text-foreground border border-border-main px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-widest leading-tight">
+                          {event.gameFormat}
+                        </span>
                       )}
-                    </Link>
-                  );
-                })()}
 
-                {/* BLOK IDENTITAS EVENT (BERSIH DI ATAS BG-CARD) */}
-                <div className="space-y-2 pt-0.5 sm:pt-3.5 font-mono min-w-0 flex-1">
-                  {/* BARIS 1: BADGE EVENT TYPE, FORMAT & LIVE STATUS (SATU BARIS RAPI DI MOBILE & DESKTOP) */}
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2">
-                    <span className="bg-brand-volt/10 text-brand-volt border border-brand-volt/25 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wider inline-flex items-center gap-1.5">
-                      <span>{event.eventType}</span>
-                    </span>
+                      {event.status === "LIVE" && (
+                        <span className="bg-red-500 text-white border border-transparent px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-widest leading-tight inline-flex items-center gap-1.5 shadow-sm">
+                          <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                          <span>LIVE</span>
+                        </span>
+                      )}
 
-                    {event.gameFormat && (
-                      <span className="bg-subcard text-foreground border border-border-main px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wider">
-                        {event.gameFormat}
-                      </span>
-                    )}
-
-                    {event.status === "LIVE" && (
-                      <span className="bg-red-500/15 text-red-500 border border-red-500/30 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wider inline-flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                        <span>LIVE MATCHDAY</span>
-                      </span>
-                    )}
-
-                    {event.isPremiumUnlocked && (
-                      <span
-                        title="Verified Stats & Ranked Event"
-                        className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wider inline-flex items-center gap-1"
-                      >
-                        <BadgeCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-                        <span>PREMIUM EVENT</span>
-                      </span>
-                    )}
+                      {event.isPremiumUnlocked && (
+                        <span
+                          title="Verified Stats & Ranked Event"
+                          className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-widest leading-tight inline-flex items-center gap-1"
+                        >
+                          <BadgeCheck className="w-3 h-3 shrink-0" />
+                          <span>PREMIUM</span>
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  {/* BARIS 2: JUDUL EVENT */}
-                  <h1 className="text-xl sm:text-3xl md:text-4xl font-black uppercase text-foreground tracking-tight leading-tight break-words">
-                    {event.title}
-                  </h1>
-
-                  {/* BARIS 3: HOST / ORGANIZER ATAU HOST TEAM/PLAYER SPARING */}
-                  {(() => {
-                    const hostMeta = isSparing
-                      ? hostTeam
-                        ? {
-                            href: `/t/${encodeURIComponent(hostTeam.slug || hostTeam.teamId || hostTeam.id)}`,
-                            name: hostTeam.name,
-                            isVerified: Boolean(hostTeam.isVerified),
-                            label: "HOSTED BY:",
-                            badgeTitle: "Verified Club KastaBola",
-                          }
-                        : hostPlayer
-                          ? {
-                              href: `/p/${encodeURIComponent(hostPlayer.nickname || hostPlayer.id)}`,
-                              name:
-                                hostPlayer.fullName ||
-                                hostPlayer.nickname ||
-                                "Host",
-                              isVerified: Boolean(hostPlayer.isVerified),
-                              label: "HOSTED BY:",
-                              badgeTitle: "Verified Player KastaBola",
-                            }
-                          : event.organizer
-                            ? {
-                                href: `/o/${encodeURIComponent(event.organizer.slug)}`,
-                                name: event.organizer.name,
-                                isVerified: Boolean(
-                                  event.organizer.isVerified ||
-                                  event.organizer.verified,
-                                ),
-                                label: "HOST:",
-                                badgeTitle: "Verified Organizer KastaBola",
-                              }
-                            : null
-                      : event.organizer
-                        ? {
-                            href: `/o/${encodeURIComponent(event.organizer.slug)}`,
-                            name: event.organizer.name,
-                            isVerified: Boolean(
-                              event.organizer.isVerified ||
-                              event.organizer.verified,
-                            ),
-                            label: "HOST:",
-                            badgeTitle: "Verified Organizer KastaBola",
-                          }
-                        : null;
-
-                    if (!hostMeta) return null;
-
-                    return (
-                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 text-xs pt-0.5">
-                        <span className="text-brand-muted text-[10px] uppercase font-bold tracking-wider">
-                          {hostMeta.label}
-                        </span>
-                        <Link
-                          href={hostMeta.href}
-                          className="text-foreground hover:text-brand-volt font-black inline-flex items-center gap-1 transition-colors max-w-full"
-                        >
-                          <span className="truncate">{hostMeta.name}</span>
-                          {hostMeta.isVerified && (
-                            <BadgeCheck
-                              className="w-4 h-4 text-brand-volt shrink-0"
-                              title={hostMeta.badgeTitle}
-                            />
-                          )}
-                        </Link>
-                      </div>
-                    );
-                  })()}
+                  {/* BARIS 3: HOST / ORGANIZER PILL */}
+                  {hostInfo && (
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 font-mono text-xs pt-0.5">
+                      <span className="text-brand-muted text-[10px] uppercase font-bold tracking-wider">
+                        {hostInfo.label}
+                      </span>
+                      <Link
+                        href={hostInfo.href}
+                        className="text-foreground hover:text-brand-volt font-black inline-flex items-center gap-1 transition-colors max-w-full active:opacity-80"
+                      >
+                        <span className="truncate">{hostInfo.name}</span>
+                        {hostInfo.isVerified && (
+                          <BadgeCheck
+                            className="w-4 h-4 text-brand-volt shrink-0"
+                            title={hostInfo.verifiedTitle}
+                          />
+                        )}
+                      </Link>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* SHARE BUTTON (FULL WIDTH DI MOBILE, COMPACT DI DESKTOP) */}
-              <div className="flex items-center gap-2 w-full md:w-auto sm:pt-3.5 font-mono shrink-0">
+              {/* SHARE BUTTON (Desktop: kanan atas sejajar judul, Mobile: full width ringkas) */}
+              <div className="flex items-center justify-center md:justify-end w-full md:w-auto sm:pt-3 font-mono shrink-0">
                 <button
                   type="button"
                   onClick={handleShareEvent}
-                  className="w-full md:w-auto bg-subcard hover:bg-card border border-border-main hover:border-brand-volt/40 text-brand-muted hover:text-foreground px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+                  aria-label="Bagikan event"
+                  className="w-full md:w-auto bg-subcard hover:bg-card border border-border-main hover:border-brand-volt/40 text-foreground px-4 py-2.5 rounded-xl text-xs font-bold transition-all active:scale-[0.98] flex items-center justify-center gap-2 shadow-sm cursor-pointer whitespace-nowrap"
                 >
                   {copiedLink ? (
-                    <Check className="w-4 h-4 text-green-600 dark:text-green-400" />
+                    <Check className="w-4 h-4 text-emerald-500 shrink-0" />
                   ) : (
-                    <Share2 className="w-4 h-4 text-brand-volt" />
+                    <Share2 className="w-4 h-4 text-brand-volt shrink-0" />
                   )}
                   <span>{copiedLink ? "TERSALIN" : "BAGIKAN EVENT"}</span>
                 </button>

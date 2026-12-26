@@ -25,11 +25,14 @@ export function TeamPublicCard({ team }: TeamPublicCardProps) {
     <div className="bg-card border border-border-main hover:border-brand-volt/50 rounded-3xl p-5 sm:p-6 space-y-5 transition-all duration-300 shadow-xl font-mono flex flex-col justify-between group relative overflow-hidden">
       {/* Top Neon Accent Line */}
       <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-brand-volt to-transparent opacity-30 group-hover:opacity-100 transition-opacity duration-300" />
-
       {/* TOP SECTION: LOGO, NAMA TIM, REGION & STATUS BADGES */}
       <div className="space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3.5 min-w-0">
+        <div className="flex items-center justify-between gap-3">
+          {/* SATU AREA TAP UTUH (Logo + Nama + Verified + Lokasi) */}
+          <Link
+            href={`/t/${team.slug}`}
+            className="flex items-center gap-3.5 min-w-0 flex-1 group active:opacity-80 transition-opacity"
+          >
             {/* TEAM CREST / MONOGRAM */}
             <div className="w-14 h-14 rounded-full bg-subcard border border-border-main group-hover:border-brand-volt/40 flex items-center justify-center font-mono font-black text-base text-brand-volt shrink-0 overflow-hidden shadow-inner transition-colors">
               {team.logoUrl ? (
@@ -75,7 +78,8 @@ export function TeamPublicCard({ team }: TeamPublicCardProps) {
                 </span>
               </p>
             </div>
-          </div>
+          </Link>
+          {/* Jika nanti ada tombol aksi (mis. Follow / Share), taruh di sini di luar <Link> */}
         </div>
 
         {/* STATUS PILLS */}

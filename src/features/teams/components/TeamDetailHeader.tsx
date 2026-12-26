@@ -193,9 +193,10 @@ export function TeamDetailHeader({
         </div>
 
         {/* 2. PROFILE HEADER INFO & OVERLAPPING LOGO */}
-        <div className="px-5 sm:px-8 pt-4 sm:pt-5 pb-6">
+        <div className="px-5 sm:px-8 pt-2 sm:pt-4 pb-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 relative z-10">
-            <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+            {/* BLOK KIRI: LOGO + IDENTITAS TIM */}
+            <div className="flex flex-col sm:flex-row items-center sm:items-end gap-3.5 sm:gap-5 text-center sm:text-left min-w-0">
               {/* LOGO AVATAR (OVERLAP KE BANNER + ROUNDED-FULL + PREVIEW) */}
               <div className="relative shrink-0 w-fit -mt-12 sm:-mt-14 z-10">
                 {canPreviewLogo ? (
@@ -211,7 +212,7 @@ export function TeamDetailHeader({
                     }
                     title="Lihat logo tim"
                     aria-label={`Lihat logo ${team.name}`}
-                    className="group relative w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-background border-4 border-background ring-2 ring-brand-gold/50 hover:ring-brand-volt flex items-center justify-center overflow-hidden shadow-2xl cursor-zoom-in transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-volt"
+                    className="group relative w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-background border-4 border-card ring-2 ring-brand-gold/50 hover:ring-brand-volt flex items-center justify-center overflow-hidden shadow-2xl cursor-zoom-in transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-volt"
                   >
                     <img
                       src={logoUrl!}
@@ -221,11 +222,11 @@ export function TeamDetailHeader({
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                     <span className="pointer-events-none absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
-                      <Maximize2 className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" />
+                      <Maximize2 className="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" />
                     </span>
                   </button>
                 ) : (
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-background border-4 border-background ring-2 ring-brand-gold/50 flex items-center justify-center font-mono font-black text-2xl text-brand-gold overflow-hidden shadow-2xl">
+                  <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-background border-4 border-card ring-2 ring-brand-gold/50 flex items-center justify-center font-mono font-black text-2xl text-brand-gold overflow-hidden shadow-2xl">
                     {(team.shortCode || team.name.slice(0, 3)).toUpperCase()}
                   </div>
                 )}
@@ -249,46 +250,48 @@ export function TeamDetailHeader({
                 )}
               </div>
 
-              {/* TEAM NAME & META BADGES */}
-              <div className="space-y-2 mb-1 font-mono min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 text-brand-muted text-[11px] sm:text-xs bg-subcard border border-border-main px-2.5 py-0.5 sm:py-1 rounded-full max-w-full">
-                    <MapPin className="w-3 h-3 text-brand-gold shrink-0" />
-                    <span className="truncate">
-                      {team.homeground || "Indonesia"}
-                    </span>
-                  </span>
-                </div>
-
-                {/* BARIS JUDUL NAMA TIM + CENTANG VERIFIED INLINE */}
-                <div className="flex items-center gap-2">
-                  <h1 className="text-2xl sm:text-3xl md:text-4xl font-black uppercase text-foreground tracking-tight leading-tight break-words">
+              {/* TEAM NAME & META ROW (Identity First) */}
+              <div className="space-y-1.5 sm:mb-1 min-w-0">
+                {/* BARIS 1: NAMA TIM + CENTANG VERIFIED INLINE */}
+                <div className="flex items-center justify-center sm:justify-start gap-1.5">
+                  <h1 className="text-2xl sm:text-3xl md:text-4xl font-black uppercase text-foreground tracking-tight leading-none break-words">
                     {team.name}
                   </h1>
 
                   {team.isVerified && (
                     <BadgeCheck
-                      className="w-6 h-6 sm:w-7 sm:h-7 text-brand-volt shrink-0"
+                      className="w-5 h-5 sm:w-7 sm:h-7 text-brand-volt shrink-0"
                       title="Verified Club KastaBola"
                     />
                   )}
                 </div>
+
+                {/* BARIS 2: SHORT CODE / HANDLE & HOMEGROUND */}
+                <div className="font-mono text-xs text-brand-muted flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1">
+                  {team.shortCode && (
+                    <span className="font-bold text-brand-gold uppercase">
+                      @{team.publicSlug}
+                    </span>
+                  )}
+
+                  {team.shortCode && (
+                    <span className="bg-brand-volt/15 text-brand-volt border border-brand-volt/30 text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-widest leading-tight">
+                      {team.shortCode}
+                    </span>
+                  )}
+
+                  <span className="inline-flex items-center gap-1 text-foreground/85 max-w-full">
+                    <MapPin className="w-3.5 h-3.5 text-brand-gold shrink-0" />
+                    <span className="truncate">
+                      {team.homeground || "Indonesia"}
+                    </span>
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* QUICK SHARE */}
-            {/* <div className="flex items-center gap-2 w-full md:w-auto font-mono shrink-0">
-              <button
-                type="button"
-                onClick={onShare}
-                className="w-full md:w-auto bg-subcard hover:bg-card border border-border-main hover:border-brand-gold/40 text-brand-muted hover:text-foreground px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-lg cursor-pointer"
-              >
-                <Share2 className="w-4 h-4 text-brand-gold" />
-                <span>BAGIKAN TIM</span>
-              </button>
-            </div> */}
-            {/* QUICK SHARE & JOIN CTA */}
-            <div className="flex flex-wrap items-center gap-2 w-full md:w-auto font-mono shrink-0">
+            {/* ACTION BUTTONS (Mobile: sejajar ringkas, Desktop: kanan bawah sejajar nama) */}
+            <div className="flex items-center justify-center md:justify-end gap-2 w-full md:w-auto font-mono shrink-0">
               {/* 1. Jika ada undangan masuk dari tim ini -> tombol ACC langsung */}
               {!isOwner && incomingTeamInvite && (
                 <button
@@ -300,13 +303,13 @@ export function TeamDetailHeader({
                       decision: "ACCEPT",
                     })
                   }
-                  className="w-full md:w-auto bg-btn-volt-bg text-btn-volt-text px-4 py-2.5 rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-2 shadow-lg cursor-pointer hover:opacity-90 disabled:opacity-50"
+                  className="flex-1 md:flex-initial bg-btn-volt-bg text-btn-volt-text px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 shadow-md cursor-pointer hover:opacity-90 active:scale-[0.98] disabled:opacity-50 whitespace-nowrap"
                 >
-                  <CheckCircle2 className="w-4 h-4" />
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>
                     {respondNotifMutation.isPending
                       ? "MEMPROSES..."
-                      : "TERIMA UNDANGAN SKUAD"}
+                      : "TERIMA UNDANGAN"}
                   </span>
                 </button>
               )}
@@ -315,9 +318,9 @@ export function TeamDetailHeader({
               {!incomingTeamInvite &&
                 canJoinPublicly &&
                 (isPendingApproval ? (
-                  <span className="w-full md:w-auto bg-brand-gold/15 border border-brand-gold/35 text-brand-gold px-4 py-2.5 rounded-2xl text-xs font-black flex items-center justify-center gap-2">
-                    <Clock className="w-4 h-4" />
-                    <span>MENUNGGU ACC KAPTEN</span>
+                  <span className="flex-1 md:flex-initial bg-brand-gold/15 border border-brand-gold/35 text-brand-gold px-4 py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-2 whitespace-nowrap">
+                    <Clock className="w-4 h-4 shrink-0" />
+                    <span>MENUNGGU ACC</span>
                   </span>
                 ) : (
                   <button
@@ -334,9 +337,9 @@ export function TeamDetailHeader({
                         onSuccess: () => setHasRequestedLocal(true),
                       });
                     }}
-                    className="w-full md:w-auto bg-btn-volt-bg text-btn-volt-text px-4 py-2.5 rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-2 shadow-lg cursor-pointer hover:opacity-90 disabled:opacity-50"
+                    className="flex-1 md:flex-initial bg-btn-volt-bg text-btn-volt-text px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 shadow-md cursor-pointer hover:opacity-90 active:scale-[0.98] disabled:opacity-50 whitespace-nowrap"
                   >
-                    <UserPlus className="w-4 h-4" />
+                    <UserPlus className="w-4 h-4 shrink-0" />
                     <span>
                       {requestJoinMutation.isPending
                         ? "MENGIRIM..."
@@ -349,32 +352,46 @@ export function TeamDetailHeader({
               <button
                 type="button"
                 onClick={onShare}
-                className="w-full md:w-auto bg-subcard hover:bg-card border border-border-main hover:border-brand-gold/40 text-brand-muted hover:text-foreground px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+                aria-label="Bagikan tim"
+                title="Bagikan tim"
+                className={`${
+                  !incomingTeamInvite && !canJoinPublicly
+                    ? "w-full md:w-auto"
+                    : "shrink-0"
+                } bg-subcard hover:bg-card border border-border-main hover:border-brand-volt/40 text-foreground px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all active:scale-[0.98] flex items-center justify-center gap-2 shadow-sm cursor-pointer whitespace-nowrap`}
               >
-                <Share2 className="w-4 h-4 text-brand-gold" />
-                <span>BAGIKAN TIM</span>
+                <Share2 className="w-4 h-4 text-brand-volt shrink-0" />
+                <span
+                  className={
+                    !incomingTeamInvite && !canJoinPublicly
+                      ? "inline"
+                      : "hidden sm:inline"
+                  }
+                >
+                  BAGIKAN TIM
+                </span>
               </button>
             </div>
           </div>
 
-          {/* 3. CORE METRICS MATRIX GRID (DYNAMIC DATA) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 mt-6 border-t border-border-main font-mono">
-            <div className="bg-subcard border border-border-main p-3.5 rounded-2xl space-y-0.5">
+          {/* CORE METRICS MATRIX GRID (DYNAMIC DATA) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 pt-5 mt-5 border-t border-border-main font-mono">
+            <div className="bg-subcard border border-border-main p-3 sm:p-3.5 rounded-2xl space-y-0.5">
               <span className="text-[10px] text-brand-muted uppercase tracking-widest block font-bold">
                 POINTS
               </span>
-              <span className="text-xl font-black text-brand-gold tabular-nums">
+              <span className="text-lg sm:text-xl font-black text-brand-gold tabular-nums">
                 {/* {(team.eloRating ?? 1600).toLocaleString("id-ID")} PTS */}
                 SOON
               </span>
             </div>
 
-            <div className="bg-subcard border border-border-main p-3.5 rounded-2xl space-y-0.5">
+            <div className="bg-subcard border border-border-main p-3 sm:p-3.5 rounded-2xl space-y-0.5">
               <span className="text-[10px] text-brand-muted uppercase tracking-widest block font-bold">
                 WIN RATE
               </span>
-              <div className="flex items-baseline gap-2 flex-wrap">
-                <span className="text-xl font-black text-brand-volt tabular-nums">
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span className="text-lg sm:text-xl font-black text-brand-volt tabular-nums">
                   {statsSummary.winRate}%
                 </span>
                 <span className="text-[10px] text-brand-muted font-bold tabular-nums">
@@ -384,21 +401,24 @@ export function TeamDetailHeader({
               </div>
             </div>
 
-            <div className="bg-subcard border border-border-main p-3.5 rounded-2xl space-y-0.5">
+            <div className="bg-subcard border border-border-main p-3 sm:p-3.5 rounded-2xl space-y-0.5">
               <span className="text-[10px] text-brand-muted uppercase tracking-widest block font-bold">
                 ROSTER AKTIF
               </span>
-              <span className="text-xl font-black text-foreground tabular-nums">
-                {activePlayersCount} PLAYERS
+              <span className="text-lg sm:text-xl font-black text-foreground tabular-nums">
+                {activePlayersCount}{" "}
+                <span className="text-[10px] font-bold text-brand-muted">
+                  PLAYERS
+                </span>
               </span>
             </div>
 
-            <div className="bg-subcard border border-border-main p-3.5 rounded-2xl space-y-1">
+            <div className="bg-subcard border border-border-main p-3 sm:p-3.5 rounded-2xl space-y-1">
               <span className="text-[10px] text-brand-muted uppercase tracking-widest block font-bold">
                 FORM TERAKHIR
               </span>
               {recentForm.length > 0 ? (
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 pt-0.5">
                   {[...recentForm.slice(0, 5)].reverse().map((res, i) => (
                     <span
                       key={i}
