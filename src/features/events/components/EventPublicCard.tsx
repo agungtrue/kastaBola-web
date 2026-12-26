@@ -145,7 +145,7 @@ export function EventPublicCard({ event }: EventPublicCardProps) {
         {/* TITLE & VENUE / TIME */}
         <div>
           <h3 className="font-black text-lg sm:text-xl text-foreground uppercase tracking-tight group-hover:text-brand-volt transition-colors line-clamp-1">
-            {event.title}
+            <Link href={`/e/${event.slug || event.id}`}>{event.title}</Link>
           </h3>
           <div className="space-y-1.5 mt-2.5 text-xs">
             <p className="flex items-center gap-2 text-brand-muted truncate">
