@@ -6,7 +6,8 @@ import { toast } from "sonner";
 export type PendingActionType =
   | "TEAM_INVITE_PLAYER"
   | "TEAM_JOIN_REQUEST"
-  | "EVENT_INVITE_TEAM";
+  | "EVENT_INVITE_TEAM"
+  | "EVENT_REGISTRATION_PENDING";
 
 export interface PendingNotificationItem {
   id: string;
