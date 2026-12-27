@@ -197,6 +197,8 @@ export default function EventPublicClient() {
     return <DetailPageSkeleton />;
   }
 
+  const isOpenListEvent = event?.eventType === "OPEN_MATCH";
+
   const isTeamEvent =
     event?.eventType === "FEO_MATCH" ||
     event?.eventType === "MINI_LEAGUE" ||
@@ -600,23 +602,25 @@ export default function EventPublicClient() {
               <span>INFORMASI</span>
             </button>
 
-            <button
-              onClick={() => setActiveTab("SCHEDULE")}
-              className={`pb-3 font-bold transition-all flex items-center gap-1.5 whitespace-nowrap relative cursor-pointer ${
-                activeTab === "SCHEDULE"
-                  ? "text-brand-volt border-b-2 border-brand-volt"
-                  : "text-brand-muted hover:text-foreground"
-              }`}
-            >
-              <span>JADWAL & HASIL</span>
+            {!isOpenListEvent && (
+              <button
+                onClick={() => setActiveTab("SCHEDULE")}
+                className={`pb-3 font-bold transition-all flex items-center gap-1.5 whitespace-nowrap relative cursor-pointer ${
+                  activeTab === "SCHEDULE"
+                    ? "text-brand-volt border-b-2 border-brand-volt"
+                    : "text-brand-muted hover:text-foreground"
+                }`}
+              >
+                <span>JADWAL & HASIL</span>
 
-              {event.status === "LIVE" && (
-                <span className="flex h-2 w-2 relative ml-0.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-volt opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-volt"></span>
-                </span>
-              )}
-            </button>
+                {event.status === "LIVE" && (
+                  <span className="flex h-2 w-2 relative ml-0.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-volt opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-volt"></span>
+                  </span>
+                )}
+              </button>
+            )}
 
             {showStandingsTab && (
               <button
@@ -631,16 +635,18 @@ export default function EventPublicClient() {
               </button>
             )}
 
-            <button
-              onClick={() => setActiveTab("STATS")}
-              className={`pb-3 font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                activeTab === "STATS"
-                  ? "text-brand-volt border-b-2 border-brand-volt"
-                  : "text-brand-muted hover:text-foreground"
-              }`}
-            >
-              <span>STATISTIK</span>
-            </button>
+            {!isOpenListEvent && (
+              <button
+                onClick={() => setActiveTab("STATS")}
+                className={`pb-3 font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                  activeTab === "STATS"
+                    ? "text-brand-volt border-b-2 border-brand-volt"
+                    : "text-brand-muted hover:text-foreground"
+                }`}
+              >
+                <span>STATISTIK</span>
+              </button>
+            )}
 
             {/* <button
               onClick={() => setActiveTab("BRACKET")}

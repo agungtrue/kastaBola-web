@@ -55,9 +55,9 @@ import ScoreOnlyModal, {
   BasicScoreMatchItem,
 } from "@/features/sparing/components/ScoreOnlyModal";
 import { useUnlockEventPremiumMutation } from "@/features/sparing/hooks/useSparing";
-import ImageUploader from "@/components/common/ImageUploader";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
 import { SmartInput } from "@/components/common/SmartInput";
+import { getWhatsAppUrl } from "@/utils/normalizeIndoPhone";
 
 interface PendingRegistration {
   id: string;
@@ -67,6 +67,7 @@ interface PendingRegistration {
   contactPhone: string;
   registeredAt: string;
   logoUrl: string;
+  avatarUrl: string;
   notes?: string;
 }
 
@@ -76,7 +77,9 @@ interface ConfirmedTeam {
   teamName: string;
   publicSlug: string;
   logoUrl?: string;
+  avatarUrl?: string;
   captainName: string;
+  nickname?: string;
   contactPhone: string;
   confirmedAt: string;
   paidAmount: number;
@@ -274,20 +277,13 @@ export default function EOManageEventPage() {
     useState<BasicScoreMatchItem | null>(null);
   const unlockPremiumMutation = useUnlockEventPremiumMutation(slug);
   const isSparingEvent = event?.eventType === "SPARING";
+  const isOpenListEvent = event?.eventType === "OPEN_MATCH";
   const primarySparingMatch = isSparingEvent
     ? (scheduleMatches[0] ?? null)
     : null;
 
   const isSparingFinished =
     event?.status === "COMPLETED" || primarySparingMatch?.status === "FINISHED";
-
-  // console.log({
-  //   primarySparingMatch,
-  //   scheduleMatches,
-  //   scheduleData,
-  //   isSparingEvent,
-  //   isSparingFinished,
-  // });
 
   // Mapping daftar Pending & Confirmed dari API
   const pendingList: PendingRegistration[] = useMemo(() => {
@@ -313,6 +309,8 @@ export default function EOManageEventPage() {
           r.registeredBy?.phoneNumber ||
           undefined;
 
+        const resolvedAvatarUrl = r.registeredBy?.avatarUrl || undefined;
+
         return {
           id: r.id,
           bookingCode: r.bookingCode,
@@ -320,6 +318,7 @@ export default function EOManageEventPage() {
           logoUrl: r.team?.logoUrl ?? undefined,
           captainName: resolvedCaptainName,
           contactPhone: resolvedContactPhone,
+          avatarUrl: resolvedAvatarUrl,
           registeredAt: r.createdAt,
           notes: r.notes ?? undefined,
         };
@@ -350,6 +349,9 @@ export default function EOManageEventPage() {
           r.registeredBy?.phone ||
           undefined;
 
+        const resolvedAvatarUrl = r.registeredBy?.avatarUrl || undefined;
+        const resolvedNickname = r.registeredBy?.nickname || undefined;
+
         return {
           id: r.id,
           teamId: r.teamId,
@@ -357,7 +359,9 @@ export default function EOManageEventPage() {
           publicSlug: r.team?.publicSlug,
           logoUrl: r.team?.logoUrl ?? undefined,
           captainName: resolvedCaptainName,
+          nickname: resolvedNickname,
           contactPhone: resolvedContactPhone,
+          avatarUrl: resolvedAvatarUrl,
           confirmedAt: r.updatedAt,
           paidAmount: r.paidAmount ?? event.pricePerTeam,
           isCustom: r.team?.teamType === "CUSTOM_TEMP",
@@ -380,6 +384,18 @@ export default function EOManageEventPage() {
         notes: r.notes ?? undefined,
       }));
   }, [event]);
+
+  // console.log({
+  //   event,
+  //   primarySparingMatch,
+  //   scheduleMatches,
+  //   scheduleData,
+  //   isSparingEvent,
+  //   isSparingFinished,
+  //   invitedList,
+  //   pendingList,
+  //   confirmedList,
+  // });
 
   // Handler: Lock / Unlock Registration
   const handleToggleLockRegistration = () => {
@@ -827,24 +843,26 @@ export default function EOManageEventPage() {
 
               {primarySparingMatch ? (
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setBasicScoreMatch({
-                        id: primarySparingMatch.id,
-                        homeTeam: primarySparingMatch.homeTeam,
-                        awayTeam: primarySparingMatch.awayTeam,
-                        homeLogoUrl: primarySparingMatch.homeLogoUrl,
-                        awayLogoUrl: primarySparingMatch.awayLogoUrl,
-                        homeScore: primarySparingMatch.homeScore,
-                        awayScore: primarySparingMatch.awayScore,
-                        status: primarySparingMatch.status,
-                      })
-                    }
-                    className="w-full sm:w-auto bg-btn-volt-bg text-btn-volt-text font-black px-4 py-3 sm:py-2.5 rounded-xl text-xs uppercase flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90"
-                  >
-                    INPUT SKOR (GRATIS)
-                  </button>
+                  {!event.isPremiumUnlocked && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBasicScoreMatch({
+                          id: primarySparingMatch.id,
+                          homeTeam: primarySparingMatch.homeTeam,
+                          awayTeam: primarySparingMatch.awayTeam,
+                          homeLogoUrl: primarySparingMatch.homeLogoUrl,
+                          awayLogoUrl: primarySparingMatch.awayLogoUrl,
+                          homeScore: primarySparingMatch.homeScore,
+                          awayScore: primarySparingMatch.awayScore,
+                          status: primarySparingMatch.status,
+                        })
+                      }
+                      className="w-full sm:w-auto bg-btn-volt-bg text-btn-volt-text font-black px-4 py-3 sm:py-2.5 rounded-xl text-xs uppercase flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90"
+                    >
+                      INPUT SKOR (GRATIS)
+                    </button>
+                  )}
 
                   {event.isPremiumUnlocked ? (
                     <button
@@ -950,62 +968,70 @@ export default function EOManageEventPage() {
                   : "text-brand-muted hover:text-foreground"
               }`}
             >
-              <span>TIM TERKONFIRMASI ({confirmedList.length})</span>
+              <span>
+                {" "}
+                {isOpenListEvent ? "PEMAIN" : "TIM"} TERKONFIRMASI (
+                {confirmedList.length})
+              </span>
             </button>
 
             {/* SEMBUNYIKAN INPUT MANUAL SAAT EVENT LIVE */}
-            {!isEventLiveOrStarted && (
-              <button
-                type="button"
-                onClick={() => handleTabChange("MANUAL_ADD")}
-                className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-                  activeTab === "MANUAL_ADD"
-                    ? "text-brand-volt border-b-2 border-brand-volt"
-                    : "text-brand-muted hover:text-foreground"
-                }`}
-              >
-                <span>INPUT MANUAL</span>
-              </button>
+            {!isOpenListEvent && (
+              <>
+                {!isEventLiveOrStarted && (
+                  <button
+                    type="button"
+                    onClick={() => handleTabChange("MANUAL_ADD")}
+                    className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                      activeTab === "MANUAL_ADD"
+                        ? "text-brand-volt border-b-2 border-brand-volt"
+                        : "text-brand-muted hover:text-foreground"
+                    }`}
+                  >
+                    <span>INPUT MANUAL</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => handleTabChange("DRAWING")}
+                  className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === "DRAWING"
+                      ? "text-brand-volt border-b-2 border-brand-volt"
+                      : "text-brand-muted hover:text-foreground"
+                  }`}
+                >
+                  <span>JADWAL & BAGAN</span>
+                  {event.scheduleStatus === "PUBLISHED" && (
+                    <span className="w-2 h-2 rounded-full bg-brand-volt" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleTabChange("STANDINGS")}
+                  className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === "STANDINGS"
+                      ? "text-brand-volt border-b-2 border-brand-volt"
+                      : "text-brand-muted hover:text-foreground"
+                  }`}
+                >
+                  <span>KLASEMEN</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleTabChange("FINANCIAL")}
+                  className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === "FINANCIAL"
+                      ? "text-brand-volt border-b-2 border-brand-volt"
+                      : "text-brand-muted hover:text-foreground"
+                  }`}
+                >
+                  <span>OPERATIONAL</span>
+                </button>
+              </>
             )}
-
-            <button
-              type="button"
-              onClick={() => handleTabChange("DRAWING")}
-              className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-                activeTab === "DRAWING"
-                  ? "text-brand-volt border-b-2 border-brand-volt"
-                  : "text-brand-muted hover:text-foreground"
-              }`}
-            >
-              <span>JADWAL & BAGAN</span>
-              {event.scheduleStatus === "PUBLISHED" && (
-                <span className="w-2 h-2 rounded-full bg-brand-volt" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTabChange("STANDINGS")}
-              className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-                activeTab === "STANDINGS"
-                  ? "text-brand-volt border-b-2 border-brand-volt"
-                  : "text-brand-muted hover:text-foreground"
-              }`}
-            >
-              <span>KLASEMEN</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTabChange("FINANCIAL")}
-              className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-                activeTab === "FINANCIAL"
-                  ? "text-brand-volt border-b-2 border-brand-volt"
-                  : "text-brand-muted hover:text-foreground"
-              }`}
-            >
-              <span>OPERATIONAL</span>
-            </button>
 
             <button
               type="button"
@@ -1108,7 +1134,13 @@ export default function EOManageEventPage() {
                           <div className="flex items-center gap-3 min-w-0">
                             {/* Logo Klub Rounded */}
                             <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-subcard border border-border-main overflow-hidden flex items-center justify-center shrink-0">
-                              {item.logoUrl ? (
+                              {isOpenListEvent && item.avatarUrl ? (
+                                <img
+                                  src={item.avatarUrl}
+                                  alt={item.teamName || "Foto Pemain"}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : item.logoUrl ? (
                                 <img
                                   src={item.logoUrl}
                                   alt={item.teamName || "Logo Tim"}
@@ -1131,10 +1163,18 @@ export default function EOManageEventPage() {
                                 {item.teamName}
                               </h3>
                               <p className="text-[11px] text-brand-muted truncate">
-                                Kapten:{" "}
-                                <span className="text-foreground font-bold">
-                                  {item.captainName}
-                                </span>
+                                {isOpenListEvent ? (
+                                  <span className="text-foreground font-bold">
+                                    {item.captainName}
+                                  </span>
+                                ) : (
+                                  <>
+                                    Kapten:{" "}
+                                    <span className="text-foreground font-bold">
+                                      {item.captainName}
+                                    </span>
+                                  </>
+                                )}
                               </p>
                               {item.contactPhone && (
                                 <p className="text-[11px] text-brand-muted flex items-center gap-1">
@@ -1203,23 +1243,36 @@ export default function EOManageEventPage() {
             <div className="space-y-4 font-mono text-xs">
               <div className="flex justify-between items-center bg-card p-4 rounded-2xl border border-border-main shadow-md">
                 <span className="text-brand-muted font-bold uppercase">
-                  TOTAL TIM TERKONFIRMASI: {confirmedList.length} /{" "}
-                  {event.maxSlots}
+                  {isOpenListEvent
+                    ? "TOTAL PEMAIN TERKONFIRMASI"
+                    : "TOTAL TIM TERKONFIRMASI"}
+                  : {confirmedList.length} / {event.maxSlots}
                 </span>
-                {/* {confirmedList.length >= event.maxSlots && (
-                  <button
-                    onClick={handleOpenGeneratorModal}
-                    className="bg-btn-volt-bg text-btn-volt-text font-black px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
-                  >
-                    GENERATE JADWAL SEKARANG
-                  </button>
-                )} */}
               </div>
 
               {confirmedList.map((team, idx) => {
                 const canViewRoster = Boolean(team.teamId);
                 const teamSlug = team.publicSlug;
-                const canVisitTeamDetail = Boolean(!team.isCustom && teamSlug);
+                const playerNickname = team.nickname;
+                const profileHref =
+                  !team.isCustom &&
+                  (isOpenListEvent
+                    ? playerNickname
+                      ? `/p/${encodeURIComponent(playerNickname)}`
+                      : null
+                    : teamSlug
+                      ? `/t/${teamSlug}`
+                      : null);
+                const canVisitProfile = Boolean(profileHref);
+
+                const displayAvatar = isOpenListEvent
+                  ? team.avatarUrl || team.logoUrl
+                  : team.logoUrl;
+                const displayName = isOpenListEvent
+                  ? team.captainName || team.teamName
+                  : team.teamName;
+
+                const waUrl = getWhatsAppUrl(team.contactPhone);
 
                 const handleOpenRosterModal = () => {
                   if (!team.teamId) return;
@@ -1235,59 +1288,59 @@ export default function EOManageEventPage() {
                     key={team.id}
                     className="bg-card border border-border-main hover:border-border-main/80 rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-md transition-all font-mono"
                   >
-                    {/* BAGIAN ATAS / KIRI: NOMOR + LOGO + IDENTITAS TIM */}
+                    {/* BAGIAN ATAS / KIRI: NOMOR + LOGO/AVATAR + IDENTITAS */}
                     <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                       {/* NOMOR URUT */}
                       <span className="font-black text-xs text-brand-volt bg-brand-volt/10 border border-brand-volt/25 px-2 py-1 rounded-lg text-center shrink-0 tabular-nums mt-0.5 sm:mt-0">
                         #{idx + 1}
                       </span>
 
-                      {/* CLUB LOGO + FALLBACK INISIAL -> LINK KE DETAIL TIM (JIKA AKUN KB) */}
-                      {canVisitTeamDetail ? (
+                      {/* AVATAR PEMAIN (OPEN MATCH) / CLUB LOGO + FALLBACK INISIAL -> LINK PROFIL */}
+                      {canVisitProfile && profileHref ? (
                         <Link
-                          href={`/t/${teamSlug}`}
+                          href={profileHref}
                           target="_blank"
                           className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-subcard border border-border-main ring-1 ring-brand-gold/30 hover:ring-brand-volt transition-all flex items-center justify-center font-black text-xs text-brand-gold overflow-hidden shrink-0"
-                          title={`Lihat Profil ${team.teamName}`}
+                          title={`Lihat Profil ${displayName}`}
                         >
-                          {team.logoUrl ? (
+                          {displayAvatar ? (
                             <img
-                              src={team.logoUrl}
-                              alt={team.teamName}
+                              src={displayAvatar}
+                              alt={displayName || "Foto Profil"}
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            team.teamName.slice(0, 3).toUpperCase()
+                            (displayName || "TM").slice(0, 3).toUpperCase()
                           )}
                         </Link>
                       ) : (
                         <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-subcard border border-border-main ring-1 ring-brand-gold/30 flex items-center justify-center font-black text-xs text-brand-gold overflow-hidden shrink-0">
-                          {team.logoUrl ? (
+                          {displayAvatar ? (
                             <img
-                              src={team.logoUrl}
-                              alt={team.teamName}
+                              src={displayAvatar}
+                              alt={displayName || "Foto Peserta"}
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            team.teamName.slice(0, 3).toUpperCase()
+                            (displayName || "TM").slice(0, 3).toUpperCase()
                           )}
                         </div>
                       )}
 
-                      {/* INFO TIM (DIPISAH PER BARIS AGAR UTUH DI MOBILE) */}
+                      {/* INFO PESERTA / TIM */}
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          {canVisitTeamDetail ? (
+                          {canVisitProfile && profileHref ? (
                             <Link
-                              href={`/t/${teamSlug}`}
+                              href={profileHref}
                               target="_blank"
                               className="font-black text-sm sm:text-base text-foreground hover:text-brand-volt uppercase truncate transition-colors"
                             >
-                              {team.teamName}
+                              {displayName}
                             </Link>
                           ) : (
                             <p className="font-black text-sm sm:text-base text-foreground uppercase truncate">
-                              {team.teamName}
+                              {displayName}
                             </p>
                           )}
 
@@ -1303,27 +1356,44 @@ export default function EOManageEventPage() {
                           )}
                         </div>
 
-                        <p className="text-[11px] text-brand-muted truncate">
-                          Kapten / PIC:{" "}
-                          <span className="text-foreground font-bold">
-                            {team.captainName || "-"}
-                          </span>
-                        </p>
-
-                        {team.contactPhone && (
+                        {!isOpenListEvent && (
                           <p className="text-[11px] text-brand-muted truncate">
-                            No. WA:{" "}
-                            <span className="text-foreground/90 font-medium">
-                              {team.contactPhone}
+                            Kapten / PIC:{" "}
+                            <span className="text-foreground font-bold">
+                              {team.captainName || "-"}
                             </span>
                           </p>
+                        )}
+
+                        {team.contactPhone && (
+                          <div className="flex items-center gap-2 pt-0.5 flex-wrap">
+                            <span className="text-[11px] text-brand-muted">
+                              No. WA:
+                            </span>
+                            {waUrl ? (
+                              <a
+                                href={waUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 text-[11px] font-bold transition-colors"
+                                title={`Chat WhatsApp ${displayName}`}
+                              >
+                                <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                                <span>{team.contactPhone}</span>
+                              </a>
+                            ) : (
+                              <span className="text-[11px] text-foreground/90 font-medium">
+                                {team.contactPhone}
+                              </span>
+                            )}
+                          </div>
                         )}
                       </div>
                     </div>
 
                     {/* BAGIAN BAWAH (MOBILE) / KANAN (DESKTOP): TOMBOL AKSI */}
                     <div className="flex items-center justify-end gap-2 pt-3 border-t border-border-main sm:pt-0 sm:border-t-0 shrink-0">
-                      {canViewRoster && team.isCustom && (
+                      {canViewRoster && team.isCustom && !isOpenListEvent && (
                         <button
                           type="button"
                           onClick={handleOpenRosterModal}
@@ -1339,14 +1409,22 @@ export default function EOManageEventPage() {
                         onClick={() =>
                           setTeamToRemove({
                             id: team.id,
-                            teamName: team.teamName,
+                            teamName: displayName,
                             isCustom: team.isCustom,
                           })
                         }
                         disabled={removeConfirmedMutation.isPending}
                         className="bg-red-500/10 hover:bg-red-500/20 text-red-500 dark:text-red-400 border border-red-500/20 p-2.5 sm:p-2 rounded-xl cursor-pointer transition-colors disabled:opacity-50 shrink-0"
-                        title="Hapus Tim dari Event"
-                        aria-label="Hapus Tim dari Event"
+                        title={
+                          isOpenListEvent
+                            ? "Hapus Pemain dari Event"
+                            : "Hapus Tim dari Event"
+                        }
+                        aria-label={
+                          isOpenListEvent
+                            ? "Hapus Pemain dari Event"
+                            : "Hapus Tim dari Event"
+                        }
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

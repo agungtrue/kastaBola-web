@@ -254,6 +254,13 @@ export function NotificationBellPopover() {
                 const badge = getBadgeStyle(item.type);
                 const BadgeIcon = badge.icon;
                 const isBusy = processingId === item.id;
+                const isPendingEvent =
+                  item.type === "EVENT_REGISTRATION_PENDING";
+                const manageHref =
+                  item.targetHref ||
+                  (item.meta?.eventSlug
+                    ? `/e/${item.meta.eventSlug}/manage`
+                    : null);
 
                 return (
                   <div
@@ -310,25 +317,38 @@ export function NotificationBellPopover() {
                       </div>
                     </div>
 
-                    {/* TOMBOL AKSI LANGSUNG (TERIMA / TOLAK) */}
+                    {/* TOMBOL AKSI: REDIRECT UNTUK ANTREAN EVENT / TERIMA & TOLAK UNTUK UNDANGAN */}
                     <div className="flex items-center justify-end gap-2 pt-0.5 font-mono text-[11px]">
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleAction(item, "REJECT")}
-                        className="px-3 py-1.5 rounded-xl bg-subcard hover:bg-red-500/10 text-brand-muted hover:text-red-500 border border-border-main hover:border-red-500/30 font-bold inline-flex items-center gap-1 transition-colors disabled:opacity-50 cursor-pointer"
-                      >
-                        <span>TOLAK</span>
-                      </button>
+                      {isPendingEvent && manageHref ? (
+                        <Link
+                          href={manageHref}
+                          onClick={() => setOpen(false)}
+                          className="px-3.5 py-1.5 rounded-xl bg-btn-volt-bg text-btn-volt-text font-black inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
+                        >
+                          <span>KELOLA ANTREAN</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </Link>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleAction(item, "REJECT")}
+                            className="px-3 py-1.5 rounded-xl bg-subcard hover:bg-red-500/10 text-brand-muted hover:text-red-500 border border-border-main hover:border-red-500/30 font-bold inline-flex items-center gap-1 transition-colors disabled:opacity-50 cursor-pointer"
+                          >
+                            <span>TOLAK</span>
+                          </button>
 
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleAction(item, "ACCEPT")}
-                        className="px-3.5 py-1.5 rounded-xl bg-btn-volt-bg text-btn-volt-text font-black inline-flex items-center gap-1 hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
-                      >
-                        <span>{isBusy ? "MEMPROSES..." : "TERIMA"}</span>
-                      </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleAction(item, "ACCEPT")}
+                            className="px-3.5 py-1.5 rounded-xl bg-btn-volt-bg text-btn-volt-text font-black inline-flex items-center gap-1 hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
+                          >
+                            <span>{isBusy ? "MEMPROSES..." : "TERIMA"}</span>
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 );
