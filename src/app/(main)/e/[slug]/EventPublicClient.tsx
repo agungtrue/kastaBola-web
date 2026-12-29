@@ -319,8 +319,7 @@ export default function EventPublicClient() {
     );
   }
 
-  //   const hasLiveMatch = scheduleData?.matches?.some((m) => m.status === "LIVE");
-  const hasLiveMatch = false;
+  const hasLiveMatch = scheduleData?.matches?.some((m) => m.status === "LIVE");
 
   const priceDisplay = isTeamEvent ? event.pricePerTeam : event.pricePerSlot;
   const DEFAULT_SPARING_BANNER_URL =
