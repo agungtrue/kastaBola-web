@@ -34,7 +34,6 @@ import Header from "@/components/Header";
 import { EventRegistrationItem } from "@/features/events/api/manageEventApi";
 import {
   useManageEventDetail,
-  //   useEventRegistrations,
   useEventSchedule,
   useManageEventMutations,
   useScheduleMutations,
@@ -51,6 +50,7 @@ import ManageEventFinancialTab from "@/features/events/components/ManageEventFin
 import { useMyActiveSubscription } from "@/features/subscriptions/hooks/useSubscriptions";
 import PublicEventStandingsTab from "@/features/events/components/PublicEventStandingsTab";
 import EOEventInfoSettingsTab from "@/features/events/components/EOEventInfoSettingsTab";
+import ManageOpenMatchTab from "@/features/events/components/ManageOpenMatchTab";
 import ScoreOnlyModal, {
   BasicScoreMatchItem,
 } from "@/features/sparing/components/ScoreOnlyModal";
@@ -96,6 +96,7 @@ export default function EOManageEventPage() {
   type ManageTabKey =
     | "PENDING"
     | "CONFIRMED"
+    | "SQUADS"
     | "MANUAL_ADD"
     | "DRAWING"
     | "STANDINGS"
@@ -105,6 +106,7 @@ export default function EOManageEventPage() {
   const VALID_TABS: ManageTabKey[] = [
     "PENDING",
     "CONFIRMED",
+    "SQUADS",
     "MANUAL_ADD",
     "DRAWING",
     "STANDINGS",
@@ -218,7 +220,6 @@ export default function EOManageEventPage() {
     removeConfirmedMutation,
     toggleLockMutation,
     cancelEventMutation,
-    saveDraftMutation,
   } = useManageEventMutations(slug, remoteEvent?.event?.id);
 
   const { data: scheduleData, isLoading: isScheduleLoading } = useEventSchedule(
@@ -234,14 +235,6 @@ export default function EOManageEventPage() {
   // Di dalam komponen ManagePage:
   const [selectedMatchForScore, setSelectedMatchForScore] =
     useState<ManageMatchModalItem | null>(null);
-
-  // const isScheduleLocked = useMemo(
-  //   () =>
-  //     scheduleMatches.some(
-  //       (m) => m.status === "LIVE" || m.status === "FINISHED",
-  //     ),
-  //   [scheduleMatches],
-  // );
 
   // Gabungkan Event Remote dengan Default Financial/Ops fields jika belum disediakan BE
   const event = useMemo(() => {
@@ -268,10 +261,8 @@ export default function EOManageEventPage() {
     }
   }, [isEventLiveOrStarted, activeTab]);
 
-  // console.log({ isEventLiveOrStarted });
-
   const { hasActivePass } = useMyActiveSubscription(event.organizerId);
-  // console.log({ event, remoteEvent, hasActivePass });
+  // console.log({ event, remoteEvent, hasActivePass, isEventLiveOrStarted });
 
   const [basicScoreMatch, setBasicScoreMatch] =
     useState<BasicScoreMatchItem | null>(null);
@@ -975,6 +966,20 @@ export default function EOManageEventPage() {
               </span>
             </button>
 
+            {isOpenListEvent && (
+              <button
+                type="button"
+                onClick={() => handleTabChange("SQUADS")}
+                className={`pb-3 font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === "SQUADS"
+                    ? "text-brand-volt border-b-2 border-brand-volt"
+                    : "text-brand-muted hover:text-foreground"
+                }`}
+              >
+                <span>TIM ROMPI & LAGA</span>
+              </button>
+            )}
+
             {/* SEMBUNYIKAN INPUT MANUAL SAAT EVENT LIVE */}
             {!isOpenListEvent && (
               <>
@@ -1433,6 +1438,36 @@ export default function EOManageEventPage() {
                 );
               })}
             </div>
+          )}
+
+          {activeTab === "SQUADS" && isOpenListEvent && (
+            <ManageOpenMatchTab
+              eventId={event.id}
+              eventSlug={event.slug}
+              confirmedCount={confirmedList.length}
+              scheduleMatches={scheduleMatches}
+              isScheduleLoading={isScheduleLoading}
+              rentalDurationMinutes={event.durationMinutes}
+              isPremiumUnlocked={Boolean(event.isPremiumUnlocked)}
+              isActivatingPremium={unlockPremiumMutation.isPending}
+              onActivateEventPremium={() =>
+                unlockPremiumMutation.mutate(event.id, {
+                  onError: (err: any) => {
+                    if (err?.response?.data?.statusCode === 403) {
+                      toast.info(
+                        "Kuota premium fitur kosong. Silakan pilih paket di halaman Harga.",
+                      );
+                      window.location.href = "/pricing";
+                    } else {
+                      toast.error(
+                        err?.response?.data?.message ||
+                          "Gagal mengaktifkan fitur Pro.",
+                      );
+                    }
+                  },
+                })
+              }
+            />
           )}
 
           {/* TAB 3: DUAL-MODE MANUAL ADD */}

@@ -7,6 +7,7 @@ import {
 } from "../api/standingsApi";
 import { publicScheduleKeys } from "./usePublicEventSchedule";
 import { knockoutKeys } from "./useEventKnockoutBracket";
+import { openMatchKeys } from "./useOpenMatch";
 
 export const standingsKeys = {
   all: ["event-standings"] as const,
@@ -56,6 +57,7 @@ export function useUpdateMatchScore(eventId: string) {
       queryClient.invalidateQueries({
         queryKey: knockoutKeys.detail(eventId),
       });
+      queryClient.invalidateQueries({ queryKey: openMatchKeys.recap(eventId) });
     },
   });
 }
