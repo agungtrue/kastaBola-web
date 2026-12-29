@@ -44,6 +44,7 @@ import EventChampionBanner from "@/features/events/components/EventChampionBanne
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { PageBreadcrumb } from "@/components/common/PageBreadcrumb";
 import { useQueryTab } from "@/hooks/useQueryTab";
+import PublicOpenMatchStandingsTab from "@/features/events/components/PublicOpenMatchStandingsTab";
 
 // Interfaces & Types (Kompatibel dengan API Backend & Fallback Mock)
 export interface EventDetailItem {
@@ -184,7 +185,7 @@ export default function EventPublicClient() {
 
   const { data: scheduleData, isLoading: isLoadingScheduleData } =
     usePublicEventSchedule(event?.id);
-  // console.log({ scheduleData });
+  //   console.log({ scheduleData });
 
   const { data: knockoutData } = useEventKnockoutBracket(event?.id);
 
@@ -317,6 +318,8 @@ export default function EventPublicClient() {
       </div>
     );
   }
+
+  const hasLiveMatch = scheduleData?.matches?.some((m) => m.status === "LIVE");
 
   const priceDisplay = isTeamEvent ? event.pricePerTeam : event.pricePerSlot;
   const DEFAULT_SPARING_BANNER_URL =
@@ -635,7 +638,7 @@ export default function EventPublicClient() {
               </button>
             )}
 
-            {!isOpenListEvent && (
+            {(!isOpenListEvent || event.isPremiumUnlocked) && (
               <button
                 onClick={() => setActiveTab("STATS")}
                 className={`pb-3 font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
@@ -684,6 +687,7 @@ export default function EventPublicClient() {
               {/* BANNER JUARA TURNAMEN (MUNCUL OTOMATIS SAAT EVENT SELESAI) */}
               <EventChampionBanner
                 eventId={event?.id}
+                eventType={event?.eventType}
                 onNavigateTab={(tab) => setActiveTab(tab)}
               />
 
@@ -1036,9 +1040,17 @@ export default function EventPublicClient() {
         )}
 
         {/* TAB 3: KLASEMEN GRUP */}
-        {showStandingsTab && activeTab === "STANDINGS" && (
-          <PublicEventStandingsTab eventId={event?.id} event={event} />
-        )}
+        {showStandingsTab &&
+          activeTab === "STANDINGS" &&
+          (event.eventType === "OPEN_MATCH" ? (
+            <PublicOpenMatchStandingsTab
+              eventId={event.id}
+              hasLiveMatch={hasLiveMatch}
+              eventStatus={event.status}
+            />
+          ) : (
+            <PublicEventStandingsTab eventId={event.id} event={event} />
+          ))}
 
         {/* TAB 4: TOP STATS LEADERBOARD */}
         {activeTab === "STATS" && (

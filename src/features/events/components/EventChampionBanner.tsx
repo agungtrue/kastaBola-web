@@ -1,29 +1,46 @@
 "use client";
 
 import React from "react";
-import { ArrowRight, Crown, Sparkles, Trophy } from "lucide-react";
+import { ArrowRight, Crown } from "lucide-react";
 import { useEventKnockoutBracket } from "../hooks/useEventKnockoutBracket";
 import { useEventStandings } from "../hooks/useEventStandings";
-import { useEventStatistics } from "@/features/matches/hooks/useMatchEngine"
+import { useOpenMatchRecap } from "../hooks/useOpenMatch";
+import { useEventStatistics } from "@/features/matches/hooks/useMatchEngine";
 
 interface EventChampionBannerProps {
   eventId?: string;
+  eventType?: string;
   onNavigateTab?: (tab: "STANDINGS" | "KNOCKOUT" | "STATS") => void;
 }
 
 export default function EventChampionBanner({
   eventId,
+  eventType,
   onNavigateTab,
 }: EventChampionBannerProps) {
-  const { data: knockoutData } = useEventKnockoutBracket(eventId);
-  const { data: standingData } = useEventStandings(eventId);
+  const isOpenMatch = eventType === "OPEN_MATCH";
+
+  // Disable hook yang tidak dipakai sesuai mode event
+  const { data: knockoutData } = useEventKnockoutBracket(
+    isOpenMatch ? undefined : eventId,
+  );
+  const { data: standingData } = useEventStandings(
+    isOpenMatch ? undefined : eventId,
+  );
+  const { data: openMatchRecap } = useOpenMatchRecap(
+    isOpenMatch ? eventId : undefined,
+    false,
+  );
   const { data: statsData } = useEventStatistics(eventId);
 
-  // 1. Juara dari Babak Gugur (Mode 3 Full Knockout & Mode 4 Mini League)
-  const knockoutChampion = knockoutData?.champion ?? null;
+  // 1. Juara Team Mode: Babak Gugur (Knockout / Mini League)
+  const knockoutChampion = !isOpenMatch
+    ? (knockoutData?.champion ?? null)
+    : null;
 
-  // 2. Juara dari Klasemen Akhir (Mode 1 Trofeo & Mode 2 Liga Penuh)
+  // 2. Juara Team Mode: Klasemen Akhir (Trofeo / Liga Penuh)
   const isLeagueOnlyFinished =
+    !isOpenMatch &&
     knockoutData?.hasKnockoutStage === false &&
     standingData?.isGroupStageCompleted === true &&
     (standingData?.standings?.length ?? 0) > 0;
@@ -32,21 +49,29 @@ export default function EventChampionBanner({
     ? standingData!.standings[0]
     : null;
 
-  if (!knockoutChampion && !leagueChampion) {
+  // 3. Juara Open Match: Peringkat #1 klasemen tim rompi saat semua laga selesai
+  const isOpenMatchCompleted =
+    isOpenMatch &&
+    (openMatchRecap?.totalMatches ?? 0) > 0 &&
+    openMatchRecap?.finishedMatches === openMatchRecap?.totalMatches &&
+    (openMatchRecap?.standings?.length ?? 0) > 0 &&
+    (openMatchRecap?.standings?.[0]?.played ?? 0) > 0;
+
+  const openMatchChampion = isOpenMatchCompleted
+    ? openMatchRecap!.standings[0]
+    : null;
+
+  if (!knockoutChampion && !leagueChampion && !openMatchChampion) {
     return null;
   }
 
   const championName =
-    knockoutChampion?.teamName ?? leagueChampion?.teamName ?? "";
+    knockoutChampion?.teamName ??
+    leagueChampion?.teamName ??
+    openMatchChampion?.name ??
+    "";
   const championLogo =
     knockoutChampion?.teamLogo ?? leagueChampion?.teamLogoUrl ?? null;
-  const championSubtitle = knockoutChampion
-    ? `Juara Grand Final • Skor ${knockoutChampion.finalScore}`
-    : `Juara Klasemen Akhir • ${leagueChampion?.points ?? 0} Poin (GD ${
-        (leagueChampion?.goalDifference ?? 0) > 0
-          ? `+${leagueChampion?.goalDifference}`
-          : (leagueChampion?.goalDifference ?? 0)
-      })`;
 
   const targetTab = knockoutChampion ? "KNOCKOUT" : "STANDINGS";
   const targetLabel = knockoutChampion
@@ -61,7 +86,14 @@ export default function EventChampionBanner({
       {/* BARIS UTAMA: IDENTITAS JUARA + CTA */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-3xl bg-brand-volt text-btn-volt-text flex items-center justify-center font-black text-base shrink-0 shadow-md overflow-hidden">
+          <div
+            className="w-12 h-12 sm:w-14 sm:h-14 rounded-3xl bg-brand-volt text-btn-volt-text flex items-center justify-center font-black text-base shrink-0 shadow-md overflow-hidden"
+            style={
+              openMatchChampion?.color
+                ? { backgroundColor: openMatchChampion.color, color: "#fff" }
+                : undefined
+            }
+          >
             {championLogo ? (
               <img
                 src={championLogo}
@@ -75,15 +107,11 @@ export default function EventChampionBanner({
 
           <div className="min-w-0 space-y-1">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-volt/15 border border-brand-volt/30 text-brand-volt text-[9px] sm:text-[10px] font-black uppercase tracking-wider">
-              {/* <Trophy className="w-3 h-3 shrink-0" /> */}
               CHAMPION
             </span>
             <h3 className="font-black text-base sm:text-xl text-foreground uppercase truncate">
               {championName}
             </h3>
-            {/* <p className="text-[11px] font-bold text-brand-muted leading-snug">
-              {championSubtitle}
-            </p> */}
           </div>
         </div>
 
@@ -110,8 +138,6 @@ export default function EventChampionBanner({
                   <b className="text-brand-volt uppercase">
                     {topMvp.playerName}
                   </b>
-                  {/* {" "}
-                  ({topMvp.mvpPoints} PTS) */}
                 </span>
               </span>
             )}
@@ -121,8 +147,6 @@ export default function EventChampionBanner({
                 <b className="text-brand-volt uppercase">
                   {topScorer.playerName}
                 </b>
-                {/* {" "}
-                ({topScorer.count} GOL) */}
               </span>
             )}
           </div>
