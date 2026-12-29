@@ -5,44 +5,86 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Logo from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-// import { MusicToggle } from "@/components/MusicToggle";
 import { AuthGate } from "@/components/AuthGate";
 import { useShallow } from "zustand/react/shallow";
 import {
   selectAuthCapabilities,
   useAuthStore,
 } from "@/features/auth/stores/useAuthStore";
-import { useActionGuard } from "@/hooks/useActionGuard";
-import { Menu, X, User, LogOut, LayoutDashboard, Sparkles } from "lucide-react";
+import {
+  Menu,
+  X,
+  User,
+  LogOut,
+  LayoutDashboard,
+  ChevronDown,
+  PlayCircle,
+  Scale,
+  Info,
+  HelpCircle,
+} from "lucide-react";
 import { UserAvatar } from "./common/UserAvatar";
 import { NotificationBellPopover } from "@/features/notifications/components/NotificationBellPopover";
+
+const GUIDE_LINKS = [
+  {
+    href: "/about",
+    label: "Tentang Kami",
+    desc: "Mengenal ekosistem KastaBola",
+    icon: Info,
+  },
+  {
+    href: "/methodology",
+    label: "Cara Hitung",
+    desc: "Klasemen, tie-breaker & MVP Index",
+    icon: Scale,
+  },
+  {
+    href: "/faq",
+    label: "FAQ",
+    desc: "Pertanyaan umum seputar KastaBola",
+    icon: HelpCircle,
+  },
+  // {
+  //   href: "/tutorials",
+  //   label: "Tutorial Video",
+  //   desc: "Panduan penggunaan di lapangan",
+  //   icon: PlayCircle,
+  // },
+];
 
 export default function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [avatarError, setAvatarError] = React.useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
   const lastScrollY = useRef(0);
 
   const headerRef = useRef<HTMLElement>(null);
+  const guideRef = useRef<HTMLDivElement>(null);
 
   const caps = useAuthStore(useShallow(selectAuthCapabilities));
   const clearAuth = useAuthStore((s) => s.clearAuth);
-  const { runGuardedAction } = useActionGuard();
 
   const avatarUrl = caps?.user?.avatarUrl;
 
-  // Reset error jika URL avatar berubah (misal setelah user ganti foto atau switch akun)
-  React.useEffect(() => {
+  useEffect(() => {
     setAvatarError(false);
   }, [avatarUrl]);
+
+  // Tutup dropdown saat pindah route
+  useEffect(() => {
+    setIsGuideOpen(false);
+    setIsMobileMenuOpen(false);
+  }, [pathname]);
 
   // Smart sticky header: hide saat scroll ke bawah, show saat scroll ke atas
   useEffect(() => {
     let ticking = false;
-    const SCROLL_THRESHOLD = 80; // baru boleh hide setelah lewat tinggi header
-    const DELTA = 8; // cegah flicker saat scroll sangat kecil / rubber-band iOS
+    const SCROLL_THRESHOLD = 80;
+    const DELTA = 8;
 
     const handleScroll = () => {
       if (ticking) return;
@@ -56,6 +98,7 @@ export default function Header() {
           setIsHeaderVisible(true);
         } else if (diff > DELTA) {
           setIsHeaderVisible(false);
+          setIsGuideOpen(false);
         } else if (diff < -DELTA) {
           setIsHeaderVisible(true);
         }
@@ -69,16 +112,23 @@ export default function Header() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Tutup mobile menu saat klik / tap di luar area header
+  // Tutup mobile menu & dropdown saat klik di luar
   useEffect(() => {
-    if (!isMobileMenuOpen) return;
-
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node;
       if (
+        isMobileMenuOpen &&
         headerRef.current &&
-        !headerRef.current.contains(event.target as Node)
+        !headerRef.current.contains(target)
       ) {
         setIsMobileMenuOpen(false);
+      }
+      if (
+        isGuideOpen &&
+        guideRef.current &&
+        !guideRef.current.contains(target)
+      ) {
+        setIsGuideOpen(false);
       }
     };
 
@@ -88,10 +138,12 @@ export default function Header() {
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("touchstart", handleClickOutside);
     };
-  }, [isMobileMenuOpen]);
+  }, [isMobileMenuOpen, isGuideOpen]);
 
   const isActive = (path: string) =>
     pathname === path || pathname.startsWith(`${path}/`);
+
+  const isGuideActive = GUIDE_LINKS.some((item) => isActive(item.href));
 
   const handleLogout = () => {
     clearAuth();
@@ -109,28 +161,28 @@ export default function Header() {
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-20">
+        <div className="flex items-center justify-between gap-3 h-16 sm:h-20">
           {/* 1. BRAND LOGO */}
-          <Link href="/" className="flex items-center gap-2.5 group">
+          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
             <Logo size={36} />
-            <div className="flex flex-col">
-              <span className="font-sans font-black text-lg sm:text-xl tracking-tight text-foreground group-hover:text-brand-gold transition-colors leading-none">
+            <div className="flex flex-col leading-none">
+              <span className="font-sans font-black text-lg sm:text-xl tracking-tight text-foreground group-hover:text-brand-gold transition-colors whitespace-nowrap">
                 KASTA<span className="text-brand-volt">BOLA</span>
                 <span className="text-brand-muted font-normal text-xs">
                   .ID
                 </span>
               </span>
-              <span className="text-[7px] sm:text-[8px] md:text-[9px] text-brand-muted tracking-widest font-bold uppercase">
+              <span className="hidden sm:block text-[8px] text-brand-muted tracking-widest font-bold uppercase whitespace-nowrap mt-0.5">
                 AUTHENTIC FOOTBALL ECOSYSTEM
               </span>
             </div>
           </Link>
 
-          {/* 2. DESKTOP NAVIGATION */}
-          <nav className="hidden md:flex items-center gap-1 lg:gap-2 text-xs font-bold">
+          {/* 2. DESKTOP NAVIGATION (Mulai lg agar tablet tidak numpuk) */}
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5 text-xs font-bold shrink-0">
             <Link
               href="/eo"
-              className={`px-3 py-2 rounded-xl transition-colors ${
+              className={`px-3 py-2 rounded-xl transition-colors whitespace-nowrap ${
                 isActive("/eo")
                   ? "text-brand-volt bg-brand-volt/10"
                   : "text-brand-muted hover:text-foreground hover:bg-subcard"
@@ -141,7 +193,7 @@ export default function Header() {
 
             <Link
               href="/events"
-              className={`px-3 py-2 rounded-xl transition-colors ${
+              className={`px-3 py-2 rounded-xl transition-colors whitespace-nowrap ${
                 isActive("/events")
                   ? "text-brand-volt bg-brand-volt/10"
                   : "text-brand-muted hover:text-foreground hover:bg-subcard"
@@ -152,7 +204,7 @@ export default function Header() {
 
             <Link
               href="/teams"
-              className={`px-3 py-2 rounded-xl transition-colors ${
+              className={`px-3 py-2 rounded-xl transition-colors whitespace-nowrap ${
                 isActive("/teams")
                   ? "text-brand-volt bg-brand-volt/10"
                   : "text-brand-muted hover:text-foreground hover:bg-subcard"
@@ -163,76 +215,100 @@ export default function Header() {
 
             <Link
               href="/pricing"
-              className={`px-3 py-2 rounded-xl transition-colors ${
+              className={`px-3 py-2 rounded-xl transition-colors whitespace-nowrap ${
                 isActive("/pricing")
                   ? "text-brand-volt bg-brand-volt/10"
-                  : "text-brand-muted hover:text-brand-volt hover:bg-subcard"
+                  : "text-brand-muted hover:text-foreground hover:bg-subcard"
               }`}
             >
               HARGA
             </Link>
 
-            <Link
-              href="/about"
-              className={`px-3 py-2 rounded-xl transition-colors ${
-                isActive("/about")
-                  ? "text-brand-volt bg-brand-volt/10"
-                  : "text-brand-muted hover:text-brand-volt hover:bg-subcard"
-              }`}
-            >
-              TENTANG KAMI
-            </Link>
+            {/* Dropdown Panduan: Tentang Kami, Cara Hitung, Tutorial */}
+            <div ref={guideRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setIsGuideOpen((prev) => !prev)}
+                className={`px-3 py-2 rounded-xl transition-colors whitespace-nowrap inline-flex items-center gap-1 cursor-pointer ${
+                  isGuideActive || isGuideOpen
+                    ? "text-brand-volt bg-brand-volt/10"
+                    : "text-brand-muted hover:text-foreground hover:bg-subcard"
+                }`}
+              >
+                <span>PANDUAN</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    isGuideOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
 
-            {/* Menu khusus user terautentikasi */}
+              {isGuideOpen && (
+                <div className="absolute right-0 top-full mt-2 w-64 bg-card border border-border-main rounded-2xl p-2 shadow-2xl z-50 space-y-1">
+                  {GUIDE_LINKS.map((item) => {
+                    const Icon = item.icon;
+                    const active = isActive(item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`flex items-start gap-3 p-2.5 rounded-xl transition-colors ${
+                          active
+                            ? "bg-brand-volt/10 text-brand-volt"
+                            : "hover:bg-subcard text-foreground"
+                        }`}
+                      >
+                        {/* <Icon className="w-4 h-4 shrink-0 mt-0.5 text-brand-volt" /> */}
+                        <div className="min-w-0">
+                          <p className="text-xs font-black uppercase leading-tight">
+                            {item.label}
+                          </p>
+                          <p className="text-[10px] font-normal text-brand-muted mt-0.5 leading-snug">
+                            {item.desc}
+                          </p>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             <AuthGate>
               <Link
                 href="/dashboard"
-                className={`px-3 py-2 rounded-xl transition-colors flex items-center gap-1.5 ${
+                className={`px-3 py-2 rounded-xl transition-colors whitespace-nowrap flex items-center gap-1.5 ${
                   isActive("/dashboard")
                     ? "text-brand-volt bg-brand-volt/10"
                     : "text-brand-muted hover:text-foreground hover:bg-subcard"
                 }`}
               >
-                <LayoutDashboard className="w-3.5 h-3.5" />
+                <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
                 <span>DASHBOARD</span>
               </Link>
             </AuthGate>
           </nav>
 
           {/* 3. DESKTOP ACTION BUTTONS */}
-          <div className="hidden md:flex items-center gap-2.5">
-            {/* <MusicToggle src="/audio/The_Final_Tunnel_Walk.mp3" /> */}
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
             <ThemeToggle />
 
-            {/* GUEST: Tombol Masuk / Daftar */}
             <AuthGate requireAuth={false}>
               <Link
                 href="/auth/login"
-                className="bg-btn-volt-bg text-btn-volt-text text-xs font-black px-5 py-2.5 rounded-xl uppercase tracking-wider hover:opacity-90 transition-all duration-300 shadow-md shadow-brand-volt/10 flex items-center gap-1.5"
+                className="bg-btn-volt-bg text-btn-volt-text text-xs font-black px-4 xl:px-5 py-2.5 rounded-xl uppercase tracking-wider hover:opacity-90 transition-all shadow-md shadow-brand-volt/10 flex items-center gap-1.5 whitespace-nowrap"
               >
-                <User className="w-3.5 h-3.5 stroke-[3]" />
+                <User className="w-3.5 h-3.5 stroke-[3] shrink-0" />
                 <span>MASUK / DAFTAR</span>
               </Link>
             </AuthGate>
 
-            {/* AUTHENTICATED: Kuota Badge + Quick Action + Profil + Logout */}
             <AuthGate>
-              {/* {caps.canCreatePremiumEvent && (
-                <button
-                  type="button"
-                  onClick={handleQuickCreateEvent}
-                  className="bg-brand-volt/10 border border-brand-volt/30 text-brand-volt hover:bg-brand-volt/20 text-[11px] font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
-                  title="Sisa Kuota Event Aktif"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{caps.remainingPremiumQuota} KUOTA</span>
-                </button>
-              )} */}
               <NotificationBellPopover />
 
               <Link
                 href={`/p/${caps.user?.nickname}`}
-                className="bg-subcard border border-border-main hover:border-brand-volt text-foreground text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-2 transition-colors"
+                className="bg-subcard border border-border-main hover:border-brand-volt text-foreground text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-2 transition-colors whitespace-nowrap"
               >
                 {avatarUrl && !avatarError && (
                   <UserAvatar
@@ -242,7 +318,7 @@ export default function Header() {
                     iconClassName="w-3.5 h-3.5"
                   />
                 )}
-                <span className="max-w-[110px] truncate">
+                <span className="max-w-[96px] xl:max-w-[120px] truncate">
                   {caps.user?.player?.nickname ||
                     caps.user?.nickname ||
                     "AKUN SAYA"}
@@ -253,26 +329,25 @@ export default function Header() {
                 type="button"
                 onClick={handleLogout}
                 title="Keluar Akun"
-                className="p-2.5 rounded-xl border border-border-main bg-card text-brand-muted hover:text-red-500 hover:border-red-500/40 transition-colors cursor-pointer"
+                className="p-2.5 rounded-xl border border-border-main bg-card text-brand-muted hover:text-red-500 hover:border-red-500/40 transition-colors cursor-pointer shrink-0"
               >
                 <LogOut className="w-4 h-4" />
               </button>
             </AuthGate>
           </div>
 
-          {/* 4. MOBILE VIEW & HAMBURGER TOGGLE */}
-          <div className="flex md:hidden items-center gap-2">
-            {/* <MusicToggle src="/audio/The_Final_Tunnel_Walk.mp3" /> */}
-            {/* <ThemeToggle /> */}
+          {/* 4. MOBILE & TABLET VIEW */}
+          <div className="flex lg:hidden items-center gap-2 shrink-0">
             <AuthGate>
               <Link
                 href="/dashboard"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className={`p-2.5 rounded-xl border transition-colors flex items-center justify-center ${
                   isActive("/dashboard")
-                    ? "bg-slate-100 dark:bg-[#14181F] text-brand-volt border-slate-300 dark:border-gray-800"
-                    : "bg-slate-50 dark:bg-[#0B0E14] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-gray-800 hover:bg-slate-200 dark:hover:bg-[#14181F] hover:text-slate-800 dark:hover:text-[#CCFF00] hover:border-slate-300"
+                    ? "bg-brand-volt/10 text-brand-volt border-brand-volt/30"
+                    : "bg-card text-brand-muted border-border-main hover:text-foreground"
                 }`}
+                aria-label="Dashboard"
               >
                 <LayoutDashboard className="w-4 h-4" />
               </Link>
@@ -280,8 +355,9 @@ export default function Header() {
             </AuthGate>
 
             <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="text-brand-muted hover:text-foreground p-2 rounded-xl border border-border-main bg-card transition-colors"
+              type="button"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              className="text-brand-muted hover:text-foreground p-2 rounded-xl border border-border-main bg-card transition-colors cursor-pointer"
               aria-label="Toggle Navigation Menu"
             >
               {isMobileMenuOpen ? (
@@ -294,15 +370,15 @@ export default function Header() {
         </div>
       </div>
 
-      {/* 5. MOBILE MENU DRAWER */}
+      {/* 5. MOBILE & TABLET MENU DRAWER */}
       {isMobileMenuOpen && (
-        <div className="md:hidden bg-background border-b border-border-main px-4 pt-3 pb-6 space-y-3 animate-fade-in">
+        <div className="lg:hidden bg-background border-b border-border-main px-4 pt-3 pb-6 space-y-4 max-h-[calc(100vh-4rem)] overflow-y-auto">
           <nav className="flex flex-col space-y-1 text-xs font-bold">
             <AuthGate>
               <Link
                 href={`/p/${caps?.user?.nickname}`}
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="bg-subcard border border-border-main hover:border-brand-volt text-foreground text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-2 transition-colors"
+                className="bg-subcard border border-border-main hover:border-brand-volt text-foreground text-xs font-bold px-3.5 py-2.5 rounded-xl flex items-center gap-2 transition-colors mb-2"
               >
                 {avatarUrl && !avatarError && (
                   <UserAvatar
@@ -312,28 +388,18 @@ export default function Header() {
                     iconClassName="w-3.5 h-3.5"
                   />
                 )}
-
-                <span className="max-w-[110px] truncate">
-                  {caps?.user?.nickname || "AKUN SAYA"}
+                <span className="truncate">
+                  {caps?.user?.player?.nickname ||
+                    caps?.user?.nickname ||
+                    "AKUN SAYA"}
                 </span>
               </Link>
-              <Link
-                href="/dashboard"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={`px-3 py-2 rounded-xl transition-colors flex items-center gap-2 ${
-                  isActive("/dashboard")
-                    ? "text-brand-volt bg-brand-volt/10"
-                    : "text-brand-muted hover:text-foreground hover:bg-subcard"
-                }`}
-              >
-                {/* <LayoutDashboard className="w-3.5 h-3.5" /> */}
-                <span>DASHBOARD</span>
-              </Link>
             </AuthGate>
+
             <Link
               href="/eo"
               onClick={() => setIsMobileMenuOpen(false)}
-              className={`px-3 py-2 rounded-xl transition-colors ${
+              className={`px-3 py-2.5 rounded-xl transition-colors ${
                 isActive("/eo")
                   ? "text-brand-volt bg-brand-volt/10"
                   : "text-brand-muted hover:text-foreground hover:bg-subcard"
@@ -344,7 +410,7 @@ export default function Header() {
             <Link
               href="/events"
               onClick={() => setIsMobileMenuOpen(false)}
-              className={`px-3 py-2 rounded-xl transition-colors ${
+              className={`px-3 py-2.5 rounded-xl transition-colors ${
                 isActive("/events")
                   ? "text-brand-volt bg-brand-volt/10"
                   : "text-brand-muted hover:text-foreground hover:bg-subcard"
@@ -355,7 +421,7 @@ export default function Header() {
             <Link
               href="/teams"
               onClick={() => setIsMobileMenuOpen(false)}
-              className={`px-3 py-2 rounded-xl transition-colors ${
+              className={`px-3 py-2.5 rounded-xl transition-colors ${
                 isActive("/teams")
                   ? "text-brand-volt bg-brand-volt/10"
                   : "text-brand-muted hover:text-foreground hover:bg-subcard"
@@ -366,26 +432,46 @@ export default function Header() {
             <Link
               href="/pricing"
               onClick={() => setIsMobileMenuOpen(false)}
-              className={`px-3 py-2 rounded-xl transition-colors ${
+              className={`px-3 py-2.5 rounded-xl transition-colors ${
                 isActive("/pricing")
                   ? "text-brand-volt bg-brand-volt/10"
-                  : "text-brand-muted hover:text-brand-volt hover:bg-subcard"
+                  : "text-brand-muted hover:text-foreground hover:bg-subcard"
               }`}
             >
               HARGA
             </Link>
-            <Link
-              href="/about"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className={`px-3 py-2 rounded-xl transition-colors ${
-                isActive("/about")
-                  ? "text-brand-volt bg-brand-volt/10"
-                  : "text-brand-muted hover:text-brand-volt hover:bg-subcard"
-              }`}
-            >
-              TENTANG KAMI
-            </Link>
-            <ThemeToggle />
+
+            {/* Section Panduan di Mobile */}
+            <div className="pt-2 mt-2 border-t border-border-main/60 space-y-1">
+              <span className="px-3 text-[10px] font-black text-brand-muted/80 uppercase tracking-widest block pb-1">
+                PANDUAN
+              </span>
+              {GUIDE_LINKS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={`px-3 py-2.5 rounded-xl transition-colors flex items-center gap-2.5 ${
+                      isActive(item.href)
+                        ? "text-brand-volt bg-brand-volt/10"
+                        : "text-brand-muted hover:text-foreground hover:bg-subcard"
+                    }`}
+                  >
+                    {/* <Icon className="w-4 h-4 shrink-0" /> */}
+                    <span className="uppercase">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+
+            <div className="pt-2 mt-2 border-t border-border-main/60 flex items-center justify-between px-3">
+              <span className="text-[10px] font-black text-brand-muted uppercase tracking-widest">
+                TEMA
+              </span>
+              <ThemeToggle />
+            </div>
           </nav>
 
           <div className="pt-2 border-t border-border-main/80 space-y-2">
